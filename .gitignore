@@ -39,3 +39,10 @@
 
 # debug information files
 *.dwo
+
+# Build directory
+build/
+
+# Binaries
+maze_fighter_server
+maze_fighter_client
