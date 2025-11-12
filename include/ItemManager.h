@@ -1,0 +1,26 @@
+#pragma once
+#include <vector>
+#include "Item.h"
+
+using namespace std;
+
+class Map;
+class Character;
+
+class ItemManager {
+private:
+    vector<Item*> activeItems;
+
+public:
+    ItemManager();
+    ~ItemManager();
+
+    void addItem(Item* item);
+    void removeItem(Item* item);
+    void clearAll();
+
+    void updateAll(Map& map, vector<Character*>& chars, int tick);
+    void renderAll() const;
+
+    Item* getItemAt(int x, int y);
+};

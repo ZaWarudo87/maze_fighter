@@ -5,15 +5,15 @@ const int DART_RANGE = 5;
 
 using namespace std;
 
-class Blowdart {
+class Blowdart : public Item  {
 private:
     int x, y;
     Dir dir;
     int remainingRange = DART_RANGE;
     bool active = true;
 public:
-    Blowdart(int startX, int startY, Dir direction)
-        : x(startX), y(startY), dir(direction) {}
+    Blowdart():Item() {}
+    Blowdart(int x, int y) : Item(x, y){}
     
     void move();
     bool isActive() const { return active; }

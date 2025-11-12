@@ -7,24 +7,22 @@
 
 using namespace std;
 
-class Character; // forward declare
-
-enum class ItemType { Bomb, Blowdart, Gem, None };
-
 class Item {
 protected:
     int x, y;
-    string name;
-    int usesLeft;
+    int ownerID;
 
 public:
-    Item(string name, int uses) : name(name), usesLeft(uses) {}
+    Item();
+    Item(int x, int y) : x(x), y(y){}
     virtual ~Item() = default;
 
     int getX() const { return x; }
     int getY() const { return y; }
+    void setPosition(int nx, int ny) { x = nx; y = ny; }
 
-    virtual void use();
     string getName() const { return name; }
     bool isDepleted() const { return usesLeft <= 0; }
+
+    virtual void use(Character& user);
 };

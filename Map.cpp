@@ -1,46 +1,33 @@
 #include "Map.h"
-#include "Maze.h"
+
 
 using namespace std;
 
-
-
 Map::Map() : width(WIDTH), height(HEIGHT) {
-    grid.resize(HEIGHT*2, vector<shared_ptr<Tile>>(WIDTH*2, nullptr));
+    grid.resize(HEIGHT*2, vector<Tile*>(WIDTH*2, nullptr));
     generate();
 }
+
 void Map::generate() {
     auto maze_layout = MakeMap();
     for (int y = 0; y < HEIGHT*2; ++y) {
         for (int x = 0; x < WIDTH*2; ++x) {
             if (maze_layout[y][x]) {
-                grid[y][x] = make_shared<Tile>(x, y, true, '#');
+                grid[y][x] = new Tile(x, y, true, TileStat::Wall);
             } else {
-                grid[y][x] = make_shared<Tile>(x, y, false, ' ');
+                grid[y][x] = new Tile(x, y, false, TileStat::Empty);
             }
         }
     }
-    
-    for (int i = 0; i < 5; ++i) {
-        int rx = rand() % (WIDTH*2);
-        int ry = rand() % (HEIGHT*2);
-        if (!grid[ry][rx]->isBlocked()) {
-            dropItem(rx, ry, ItemType::Gem);
-        }
-    }
-
-}
-void dropItem(int x, int y, ItemType it) {
-    //在地圖上放置 Item
-    grid[y][x]->groundItem = it;
-    
-}
-bool Map::isBlocked(int x, int y) const {
-
-}
-shared_ptr<Tile> Map::getTile(int x, int y) const{
 }
 
+void Map::dropItem(Tile* grid, Item* item) {
+    grid->setGroundItem(item);
+}
+
+Tile* Map::getTile(int x, int y) {
+    return grid[y][x];
+}
 
 void Map::draw() const {
 

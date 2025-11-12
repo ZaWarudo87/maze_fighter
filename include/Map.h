@@ -4,21 +4,28 @@
 #include "Tile.h"
 #include "Item.h"
 #include "Maze.h"
+#include "CharacterManager.h"
+#include "ItemManager.h"
+#include "Gem.h"
+#include "Bomb.h"
+#include "Blowdart.h"
 
 using namespace std;
 
-enum class TileStat { Empty, Wall, Box, Explosion, item };
+const int GEM = 5;
+const int BOMB = 10;
+const int DART = 10;
 
 class Map {
 private:
     int width, height;
-    vector<vector<shared_ptr<Tile>>> grid;
+    vector<vector<Tile*>> grid;
+
 public:
     Map();
     void generate();
-    void dropItem(int x, int y, ItemType it);
-    bool isBlocked(int x, int y) const;
-    Tile& getTile(int x, int y);
+    void dropItem(Tile* grid, Item* item);
+    Tile* getTile(int x, int y);
     void draw() const;
     int getHeight() const { return height; }
     int getWidth() const { return width; }

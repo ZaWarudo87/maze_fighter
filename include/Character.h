@@ -1,6 +1,5 @@
 #pragma once
 #include <vector>
-#include <memory>
 #include "Item.h"
 
 using namespace std;
@@ -13,36 +12,37 @@ class Character {
 protected:
     int x, y;
     int id;
+    string name;
     int lives;
     bool stunned;
     Dir facing;
-    vector<std::shared_ptr<Item>> inventory;
+    vector<Item*> inventory;
     int selectedItemIndex = 0;
     int respawnTick = -1;
 
 public:
-    Character(int x, int y, int lives = 3)
-        : x(x), y(y), lives(lives), stunned(false),
+    Character(int id, string name) : id(id), name(name){}
+    Character(int x, int y, int lives = 1, int id)
+        : x(x), y(y), lives(lives), stunned(false), id(id),
         facing(Dir::DOWN), selectedItemIndex(0) {}
 
     virtual ~Character() = default;
-
-    int getId() const { return id; }
+  
     int getX() const { return x; }
     int getY() const { return y; }
+    int getId() const { return id; }
     int getLives() const { return lives; }
     bool isStunned() const { return stunned; }
+
     void setStunned(bool val) { stunned = val; }
     void loseLife() { if (lives > 0) lives--; }
-    void setRespawnTick(int tick) { respawnTick = tick; }
-    int getRespawnTick() const { return respawnTick; }
 
     virtual void move(Dir d);
+    void pickItem(Item* item);
+    void useItem();
+
     virtual void update(int tick) = 0;
     virtual void render() const = 0;
-
-    void pickItem(std::shared_ptr<Item> item);
-    void useItem();
     void selectNextItem();
 };
 

@@ -1,22 +1,18 @@
+#pragma once
 #include "Game.h"
-#include <termios.h>
 
 using namespace std;
 
-Game::Game() : running(true), map() {
-    // 初始化玩家和 NPC
-    participants.push_back(make_shared<Player>(1, 1));
-    participants.push_back(make_shared<Bot>(18, 13));
-    participants.push_back(make_shared<Bot>(1, 13));
-    participants.push_back(make_shared<Bot>(18, 1));
-}
+Game::Game() : running(true), map() {}
 
-void init();
+void Game::init(int numPlayers, Character** players) {
+    makeItems();
+    addPlayer(numPlayers, players);
+
+};
 void Game::gameLoop(){
-    setTerminalRawMode(); 
-    using clock = chrono::steady_clock;   
-    auto nextTickTime = clock::now();
-    const auto tickDuration = chrono::milliseconds(1000 / TICKS_PER_SEC);
+    int currentTick = 0;
+
     while (running) {
         handleInput();
         handleBombs();
@@ -25,14 +21,44 @@ void Game::gameLoop(){
         checkCollisions();
         checkVictoryCondition();
 
-        nextTickTime += tickDuration;
-        this_thread::sleep_until(nextTickTime);
         currentTick++;
     }
-    restoreTerminal();
 }
 
-void handleInput();
+void Game::makeItems() {
+    //在 Item manager 裡放置道具(鑽石*5, 炸彈*10, 吹箭*10)
+    for (int i = 0; i < GEM; i++) {
+        Item* gem = new Gem();
+        itemManager.addItem(gem);
+    }
+    for (int i = 0; i < BOMB; i++) {
+        Item* bomb = new Bomb();
+        itemManager.addItem(bomb);
+    }
+    for (int i = 0; i < DART; i++) {
+        Item* dart = new Blowdart();
+        itemManager.addItem(dart);
+    }
+
+}
+void Game::addPlayer(int num, Character** player){
+    for (int i = 0; i < num; i++){
+        characterManager.addCharacter(player[i]);
+    }
+    if (num = 4 - num > 0){
+        for (int j = 0; j < 4 - num; j++){
+            Character* bot = new Bot(num + j, "Bot_" + to_string(num + j));
+            characterManager.addCharacter(bot);
+        }
+    }
+}
+
+void Game::handleInput(){
+    if (InputManager::keyPressed()) {
+        char key = InputManager::getKey();
+
+    }
+}}
 void handleBombs();
 void update();  
 void render();

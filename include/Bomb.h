@@ -10,7 +10,8 @@ private:
     int range = BOMB_RANGE;
     vector<pair<int, int>> affectedTiles() const;
 public:
-    Bomb() : Item("Bomb", 1) {}
+    Bomb():Item() {};
+    Bomb(int x, int y) : Item(x, y){};
 
     void use(Character& user); 
 
