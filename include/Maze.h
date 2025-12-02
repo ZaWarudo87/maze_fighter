@@ -14,13 +14,13 @@ const int HEIGHT = 11;
 struct Cell { int x, y; };
 struct Edge { Cell from, to; };
 
-vector<Edge> edges;
-int edge_count;
+extern vector<Edge> edges;
+extern int edge_count;
 
-array<array<bool, WIDTH>, HEIGHT> maze;
-array<int, 4> dx = {0, 0, 2, -2};
-array<int, 4> dy = {2, -2, 0, 0};
-vector<int> parent;
+extern array<array<bool, WIDTH>, HEIGHT> maze;
+extern array<int, 4> dx;
+extern array<int, 4> dy;
+extern vector<int> parent;
 
 void init_maze();
 

@@ -1,8 +1,24 @@
 #pragma once
 #include <vector>
-#include "Item.h"
-
+#include <string>
 using namespace std;
+
+class Item;
+
+enum class ActionType {
+    MOVE_UP,
+    MOVE_DOWN,
+    MOVE_LEFT,
+    MOVE_RIGHT,
+    USE_ITEM,
+    PLACE_BOMB,
+    NONE
+};
+
+struct PlayerAction {
+    int playerID;      // 之後多人要用
+    ActionType type;
+};
 
 enum class Dir { UP, DOWN, LEFT, RIGHT };
 const int MAX_INVENTORY = 5;
@@ -13,7 +29,7 @@ protected:
     int x, y;
     int id;
     string name;
-    int lives;
+    bool lives;
     bool stunned;
     Dir facing;
     vector<Item*> inventory;
@@ -22,9 +38,10 @@ protected:
 
 public:
     Character(int id, string name) : id(id), name(name){}
-    Character(int x, int y, int lives = 1, int id)
+    Character(int x, int y, int lives = 1, int id = 0)
         : x(x), y(y), lives(lives), stunned(false), id(id),
-        facing(Dir::DOWN), selectedItemIndex(0) {}
+        facing(Dir::DOWN), selectedItemIndex(0) {
+        }
 
     virtual ~Character() = default;
   
@@ -34,10 +51,14 @@ public:
     int getLives() const { return lives; }
     bool isStunned() const { return stunned; }
 
-    void setStunned(bool val) { stunned = val; }
-    void loseLife() { if (lives > 0) lives--; }
+    string getName() const { return name; }
+    int getInventoryCount() const { return static_cast<int>(inventory.size()); }
 
-    virtual void move(Dir d);
+    void setPosition(int nx, int ny) { x = nx; y = ny; }
+    void setStunned(bool val) { stunned = val; }
+    void loseLife() { if (lives > 0) lives = 0; }
+
+    virtual void move(char dir);
     void pickItem(Item* item);
     void useItem();
 

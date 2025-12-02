@@ -1,20 +1,27 @@
 #pragma once
 #include "Game.h"
+#include <random>
+#include <thread>
+#include <chrono>
 
 using namespace std;
 
-Game::Game() : running(true), map() {}
+Game::Game() : running(true) {
+}
 
 void Game::init(int numPlayers, Character** players) {
-    makeItems();
+    
     addPlayer(numPlayers, players);
-
+    makeItems();
+    
 };
 void Game::gameLoop(){
-    int currentTick = 0;
-
+    // use member currentTick (not a local shadow) so HUD/time stays in sync
+    // initialize input for interactive session
+    InputManager::init();
+    renderer.hideCursor();
     while (running) {
-        handleInput();
+        handleInput(dynamic_cast<Player*>(characterManager.getPlayer_ID(0)));
         handleBombs();
         update();
         render();
@@ -22,46 +29,111 @@ void Game::gameLoop(){
         checkVictoryCondition();
 
         currentTick++;
+        // pause between frames so movement and rendering are observable
+        this_thread::sleep_for(chrono::milliseconds(frameDelay));
     }
+    // restore terminal before exiting loop
+    InputManager::restore();
+    renderer.showCursor();
 }
 
 void Game::makeItems() {
-    //在 Item manager 裡放置道具(鑽石*5, 炸彈*10, 吹箭*10)
-    for (int i = 0; i < GEM; i++) {
-        Item* gem = new Gem();
-        itemManager.addItem(gem);
-    }
-    for (int i = 0; i < BOMB; i++) {
-        Item* bomb = new Bomb();
-        itemManager.addItem(bomb);
-    }
-    for (int i = 0; i < DART; i++) {
-        Item* dart = new Blowdart();
-        itemManager.addItem(dart);
-    }
 
+    auto Tiles = game_map.getEmptyTiles(GEM, &characterManager);
+    if (!Tiles.empty()) { itemManager.makeItem(ItemType::GEM, Tiles); }
+
+    Tiles = game_map.getEmptyTiles(BOMB, &characterManager);
+    if (!Tiles.empty()) { itemManager.makeItem(ItemType::BOMB, Tiles); }
+
+    Tiles = game_map.getEmptyTiles(DART, &characterManager);
+    if (!Tiles.empty()) { itemManager.makeItem(ItemType::DART, Tiles); }
 }
 void Game::addPlayer(int num, Character** player){
     for (int i = 0; i < num; i++){
         characterManager.addCharacter(player[i]);
     }
-    if (num = 4 - num > 0){
-        for (int j = 0; j < 4 - num; j++){
+    int botsToAdd = 4 - num;
+    if (botsToAdd > 0) {
+        for (int j = 0; j < botsToAdd; j++){
             Character* bot = new Bot(num + j, "Bot_" + to_string(num + j));
             characterManager.addCharacter(bot);
         }
     }
 }
 
-void Game::handleInput(){
+void Game::handleInput(Character* player0){
     if (InputManager::keyPressed()) {
         char key = InputManager::getKey();
-
+        int keyType = InputManager::classifyKey(key);
+        switch (keyType) {
+        case 0:  // ESC
+            running = false;
+            return;
+            break;
+        case 1:  // movement keys
+            int ox = player0->getX();
+            int oy = player0->getY();
+            player0->move(key);
+            bool moved = game_map.getTile(player0->getX(), player0->getY())->isBlocked() ? false : true;
+            if (moved) {
+                renderer.drawTileAt(game_map, ox, oy);
+                player0->render();
+            } else {
+                player0->setPosition(ox, oy); // revert position if move blocked
+            }
+            break;
+        }
     }
-}}
-void handleBombs();
-void update();  
-void render();
-  
-void checkCollisions();
-void checkVictoryCondition();
+}
+void Game::handleBombs(){}
+void Game::update(){}
+void Game::render(){
+    // Incremental render: only update HUD and entities; map background is kept as-is
+    renderer.drawHUD(characterManager, game_map, currentTick);
+    // items and characters draw themselves at their positions
+    itemManager.renderAll();
+    characterManager.renderAll();
+    // draw footer with instructions
+    renderer.drawFooter(game_map);
+}
+void Game::checkCollisions(){}
+void Game::checkVictoryCondition(){}
+
+// 角色移動測試
+void Game::runTests(int numPlayers) {
+
+    Player**players = new Player * [numPlayers];
+    players[0] = new Player(1, 1, 0);
+    init(numPlayers, (Character**)players);
+
+    // initial render
+    currentTick = 0;
+    // full initial draw
+    renderer.clear();
+    renderer.hideCursor();
+    renderer.drawMap(game_map);
+    renderer.drawHUD(characterManager, game_map, currentTick);
+    itemManager.renderAll();
+    characterManager.renderAll();
+    renderer.drawFooter(game_map);
+    this_thread::sleep_for(chrono::milliseconds(700));
+
+    Player* p = dynamic_cast<Player*>(characterManager.getPlayer_ID(0));
+
+    InputManager::init();
+    bool testing = true;
+    while (testing && running) {
+        handleInput(p);
+        currentTick++;
+        renderer.drawHUD(characterManager, game_map, currentTick);
+        this_thread::sleep_for(chrono::milliseconds(200));
+        if (currentTick >= 50) {
+            testing = false;
+        }
+    }
+    InputManager::restore();
+    renderer.showCursor();
+    // final render
+    renderer.clear();
+    render();
+}

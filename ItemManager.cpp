@@ -8,6 +8,27 @@ ItemManager::ItemManager(){
     
 }
 
+void ItemManager::makeItem(ItemType type, vector<Tile*> tiles) {
+    Item* newItem = nullptr;
+    for (auto& tile : tiles) {
+        switch (type) {
+            case ItemType::GEM:
+                newItem = new Gem(tile);
+                break;
+            case ItemType::BOMB:
+                newItem = new Bomb(tile);
+                break;
+            case ItemType::DART:
+                newItem = new Blowdart(tile);
+                break;
+        }
+        if (newItem) {
+            activeItems.push_back(newItem);
+            tile->setGroundItem(newItem);
+        }
+    }
+}
+
 ItemManager::~ItemManager() {
     clearAll();
 }
@@ -37,10 +58,11 @@ void ItemManager::updateAll(Map& map, std::vector<Character*>& chars, int tick) 
 }
 
 void ItemManager::renderAll() const {
+    // 每個 item 自行負責顯示其顏色與符號
     for (auto* item : activeItems) {
-        std::cout << "Item: " << item->getName()
-                  << " (" << item->getX() << "," << item->getY() << ")\n";
+        if (item) item->render();
     }
+    cout << flush;
 }
 
 Item* ItemManager::getItemAt(int x, int y) {

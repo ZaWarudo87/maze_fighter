@@ -4,6 +4,8 @@
 
 using namespace std;
 
+enum class ItemType { GEM, BOMB, DART };
+
 class Map;
 class Character;
 
@@ -15,6 +17,7 @@ public:
     ItemManager();
     ~ItemManager();
 
+    void makeItem(ItemType type, vector<Tile*> tiles);
     void addItem(Item* item);
     void removeItem(Item* item);
     void clearAll();

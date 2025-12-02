@@ -3,12 +3,11 @@
 #include <iostream>
 
 void Bomb::use(Character& user) {
-    std::cout << "[Bomb] 💣 placed at (" << user.getX() << "," << user.getY() << ")\n";
-    usesLeft--;
+    cout << "[Bomb] 💣 placed at (" << user.getX() << "," << user.getY() << ")\n";
 }
 
 void Bomb::explode() const {
-    std::cout << "[Bomb] 💥 Exploded with range " << range << "!\n";
+    cout << "[Bomb] 💥 Exploded with range " << range << "!\n";
 }
 
 std::vector<std::pair<int, int>> Bomb::affectedTiles() const {

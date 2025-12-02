@@ -1,5 +1,14 @@
 #include "Maze.h"
 
+// define globals declared extern in Maze.h
+vector<Edge> edges;
+int edge_count;
+
+array<array<bool, WIDTH>, HEIGHT> maze;
+array<int, 4> dx = {0, 0, 2, -2};
+array<int, 4> dy = {2, -2, 0, 0};
+vector<int> parent;
+
 void init_maze() {
     for (int y = 0; y < HEIGHT; y++)
         for (int x = 0; x < WIDTH; x++)
@@ -86,8 +95,8 @@ void kruskal_maze() {
     maze[1][0] = 0;                    // Left entrance
     maze[HEIGHT - 2][WIDTH - 1] = 0;  // Bottom-right exit
 
-    // Optional: reduce walls
-    sparse_walls(0.3f);
+    // Optional: reduce walls — increase probability to further reduce wall count
+    sparse_walls(0.5f);
 }
 
 vector<vector<bool>> MakeMap() {
@@ -117,6 +126,42 @@ vector<vector<bool>> MakeMap() {
     for (int y = 0; y < N; ++y)
         for (int x = 0; x < new_M; ++x)
             new_maze[new_N - 1 - y][x] = new_maze[y][x];
+
+    // 打通四塊地圖之間的接縫（中央的垂直與水平分界線）
+    // 垂直接縫：在 column M-1 和 M 之間打開一些通道
+    static std::random_device rd;
+    static std::mt19937 gen(rd());
+    std::uniform_real_distribution<> prob(0.0, 1.0);
+
+    int openings_v = 0;
+    for (int y = 1; y < new_N - 1; ++y) {
+        // 只在奇數行或間隔行考慮，避免全部打通
+        if ((y % 2 == 1) && prob(gen) < 0.6) {
+            new_maze[y][M - 1] = 0;
+            new_maze[y][M] = 0;
+            openings_v++;
+        }
+    }
+    // 確保至少有一個垂直通道
+    if (openings_v == 0) {
+        int y = N; if (y <= 1) y = 1; if (y >= new_N-1) y = new_N-2;
+        new_maze[y][M - 1] = 0; new_maze[y][M] = 0;
+    }
+
+    // 水平接縫：在 row N-1 和 N 之間打開一些通道
+    int openings_h = 0;
+    for (int x = 1; x < new_M - 1; ++x) {
+        if ((x % 2 == 1) && prob(gen) < 0.6) {
+            new_maze[N - 1][x] = 0;
+            new_maze[N][x] = 0;
+            openings_h++;
+        }
+    }
+    // 確保至少有一個水平通道
+    if (openings_h == 0) {
+        int x = M; if (x <= 1) x = 1; if (x >= new_M-1) x = new_M-2;
+        new_maze[N - 1][x] = 0; new_maze[N][x] = 0;
+    }
 
     return new_maze;
 }

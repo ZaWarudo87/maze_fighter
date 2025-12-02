@@ -1,6 +1,7 @@
 #pragma once
 #include <vector>
 #include <memory>
+#include <utility>
 #include "Map.h"
 #include "CharacterManager.h"
 #include "ItemManager.h"
@@ -21,16 +22,16 @@ class Game {
 private:
     bool running;
     int currentTick = 0;
-    int frameDelay = 100; // 毫秒
+    int frameDelay = 200; // 毫秒 (slower for visibility)
 
-    Map map;
+    Map game_map;
     CharacterManager characterManager;
     ItemManager itemManager;
     Renderer renderer;
 
     void makeItems();
     void addPlayer(int num, Character** player);
-    void handleInput();
+    void handleInput(Character* player0);
     void handleBombs();
     void update();
     void render();
@@ -41,6 +42,8 @@ private:
 public:
     Game();
 
-    void init(int numPlayers, Character** players);
+    void init(int numPlayers = 0, Character** players = nullptr);
     void gameLoop();
+    void testInit(int numPlayers = 1);
+    void runTests(int numPlayers);
 };

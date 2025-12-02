@@ -1,5 +1,6 @@
 #pragma once
 #include <string>
+#include "Item.h"
 
 using namespace std;
 
@@ -14,16 +15,30 @@ protected:
     Item *groundItem;
 
 public:
-    Tile(int x, int y, bool blocked, TileStat stat = TileStat::Empty)
-        : x(x), y(y), blocked(blocked), groundItem(nullptr){}
+    Tile(int x, int y, bool blocked, TileStat stat)
+        : x(x), y(y), blocked(blocked), groundItem(nullptr), stat(stat){}
 
     virtual ~Tile() = default;
     bool isBlocked() const { return blocked; }
+    int getX() const { return x; }
+    int getY() const { return y; }
+    // 回傳代表此格的顯示字元
+    virtual char getSymbol() const {
+        if (groundItem != nullptr) return 'o';
+        switch (stat) {
+            case TileStat::Empty: return ' ';
+            case TileStat::Wall: return '#';
+            case TileStat::Box: return 'X';
+            case TileStat::Explosion: return '*';
+            case TileStat::Item: return groundItem ? groundItem->getSymbol() : 'o';
+            default: return groundItem ? groundItem->getSymbol() : 'o';
+        }
+    }
     
     void setStat(TileStat s) { stat = s; }
     TileStat getStat() const { return stat; }
     
-    void setGroundItem(Item* item) { groundItem = item; }
+    void setGroundItem(Item* item) { stat = TileStat::Item; groundItem = item; }
     Item* getGroundItem() const { return groundItem; }
     
     virtual void render() const;

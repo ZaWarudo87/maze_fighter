@@ -4,11 +4,20 @@
 
 class Player : public Character {
 public:
-    Player(int x, int y) : Character(x, y) {}
+    Player(int x, int y) : Character(x, y) {
+        name = "Player_" + to_string(id);
+    }
+    Player(int x, int y, int id) : Character(x, y, 1, id) {
+        name = "Player_" + to_string(id);
+    }
     
     void handleInput(char key);
     void update(int tick) override {}
     void render() const override {
-        std::cout << "\033[" << y+1 << ";" << x+1 << "H" << "🙂";
+        // Column is base position (1-indexed for cursor) + x * TILE_WIDTH
+        int col = 1 + x * TILE_WIDTH;
+        int row = MAP_TOP + y;
+        // Render player as 'P' followed by space to fill TILE_WIDTH=2
+        cout << "\033[" << row << ";" << col << "HP " << flush;
     }
 };
