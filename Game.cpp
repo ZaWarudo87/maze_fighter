@@ -21,7 +21,7 @@ void Game::gameLoop(){
     InputManager::init();
     renderer.hideCursor();
     while (running) {
-        handleInput(dynamic_cast<Player*>(characterManager.getPlayer_ID(0)));
+        handleInput();
         handleBombs();
         update();
         render();
@@ -61,40 +61,96 @@ void Game::addPlayer(int num, Character** player){
     }
 }
 
-void Game::handleInput(Character* player0){
+void Game::handleInput(){
     if (InputManager::keyPressed()) {
         char key = InputManager::getKey();
         int keyType = InputManager::classifyKey(key);
+
         switch (keyType) {
-        case 0:  // ESC
-            running = false;
-            return;
-            break;
-        case 1:  // movement keys
-            int ox = player0->getX();
-            int oy = player0->getY();
-            player0->move(key);
-            bool moved = game_map.getTile(player0->getX(), player0->getY())->isBlocked() ? false : true;
-            if (moved) {
-                renderer.drawTileAt(game_map, ox, oy);
-                player0->render();
-            } else {
-                player0->setPosition(ox, oy); // revert position if move blocked
-            }
+            case 0:  // ESC
+                running = false;
+                return;
+                break;
+            case 1:  // movement
+                handleMove(key);
+                break;
+            case 2:  // item select
+                handleSelect (key);
+                break;
+            case 3:
+                handleItemUse(key);
+                break;
+            default: break;
+        }
+    }
+}
+
+void Game::handleMove(char key){
+    Character* player0 = characterManager.getPlayer_ID(localPlayerID);
+    int ox = player0->getX();
+    int oy = player0->getY();
+    player0->move(key);
+    Tile* newLoc = game_map.getTile(player0->getX(), player0->getY());
+    if (!newLoc->isBlocked()) {
+                if (newLoc->getStat() == TileStat::Item && player0->getInventoryCount() < MAX_INVENTORY) {
+                    // takeGroundItem removes the item from the tile and returns it
+                    player0->pickItem(newLoc->takeGroundItem());
+            renderer.drawTileAt(game_map, newLoc->getX(), newLoc->getY());
+        }
+        renderer.drawTileAt(game_map, ox, oy);
+        player0->render();
+    } else {
+        player0->setPosition(ox, oy); // revert position if move blocked
+    }
+}
+void Game::handleSelect (char key){
+    Character* player0 = characterManager.getPlayer_ID(localPlayerID);
+    int index = key - '1';
+    if (index >= 0 && index < player0->getInventoryCount()) {
+        player0->selectItem(index);
+        renderer.drawHUD(characterManager, game_map, currentTick);
+        Character* localPlayer = characterManager.getPlayer_ID(localPlayerID);
+        renderer.drawFooter(game_map, localPlayer);
+    }
+}
+void Game::handleItemUse(char key){
+    Character* player0 = characterManager.getPlayer_ID(localPlayerID);
+    switch(key){
+        case ' ':
+        {
+            Tile* t = game_map.getTile(player0->getX(), player0->getY());
+            player0->dumpItem(t);
             break;
         }
+        case 'f': case 'F':
+        {
+            Tile* t = game_map.getTile(player0->getX(), player0->getY());
+            player0->useItem(t);
+            break;
+        }
+        default:
+            break;
     }
 }
 void Game::handleBombs(){}
 void Game::update(){}
 void Game::render(){
+    
     // Incremental render: only update HUD and entities; map background is kept as-is
     renderer.drawHUD(characterManager, game_map, currentTick);
     // items and characters draw themselves at their positions
     itemManager.renderAll();
     characterManager.renderAll();
     // draw footer with instructions
-    renderer.drawFooter(game_map);
+    Character* localPlayer = characterManager.getPlayer_ID(localPlayerID);
+    renderer.drawFooter(game_map, localPlayer);
+}
+void Game::renderset(){
+    renderer.clear();
+    currentTick = 0;
+    renderer.hideCursor();
+    renderer.drawMap(game_map);
+    render();
 }
 void Game::checkCollisions(){}
 void Game::checkVictoryCondition(){}
@@ -104,30 +160,23 @@ void Game::runTests(int numPlayers) {
 
     Player**players = new Player * [numPlayers];
     players[0] = new Player(1, 1, 0);
+    localPlayerID = 0;
     init(numPlayers, (Character**)players);
-
-    // initial render
-    currentTick = 0;
-    // full initial draw
-    renderer.clear();
-    renderer.hideCursor();
-    renderer.drawMap(game_map);
-    renderer.drawHUD(characterManager, game_map, currentTick);
-    itemManager.renderAll();
-    characterManager.renderAll();
-    renderer.drawFooter(game_map);
+    renderset();
     this_thread::sleep_for(chrono::milliseconds(700));
 
     Player* p = dynamic_cast<Player*>(characterManager.getPlayer_ID(0));
-
     InputManager::init();
     bool testing = true;
     while (testing && running) {
-        handleInput(p);
+        handleInput();
         currentTick++;
         renderer.drawHUD(characterManager, game_map, currentTick);
-        this_thread::sleep_for(chrono::milliseconds(200));
-        if (currentTick >= 50) {
+        characterManager.renderAll();
+        itemManager.renderAll();
+        renderer.drawFooter(game_map, p);
+        this_thread::sleep_for(chrono::milliseconds(20));
+        if (currentTick >= 10000) {
             testing = false;
         }
     }

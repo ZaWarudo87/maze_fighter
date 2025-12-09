@@ -9,7 +9,6 @@ using namespace std;
 class CharacterManager {
 private:
     vector<Character*> *characters;
-    int localPlayerID = 0;
 
 public:
     CharacterManager() : characters(new vector<Character*>()) {}

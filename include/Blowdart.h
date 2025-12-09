@@ -8,13 +8,12 @@ using namespace std;
 
 class Blowdart : public Item  {
 private:
-    int x, y;
-    Dir dir;
+
     int remainingRange = DART_RANGE;
     bool active = true;
 public:
     Blowdart():Item() {};
-    Blowdart(Tile* tile) : Item(tile) {};
+    Blowdart(Tile* tile) : Item(tile, ItemType::DART) {};
     Blowdart(int x, int y) : Item(x, y){};
     
     void move();

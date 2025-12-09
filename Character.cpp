@@ -1,4 +1,5 @@
 #include "Character.h"
+#include "Item.h"
 
 void Character::move(char dir) {
     switch (dir) {
@@ -13,17 +14,31 @@ void Character::move(char dir) {
 void Character::pickItem(Item* item) {
     if (!item) return;
     if ((int)inventory.size() < MAX_INVENTORY) {
-        inventory.push_back(item);
+        item->setPosition(-1, -1); // remove from map
+        item->setowner(this->id);
+        if (item->getType() == ItemType::GEM) {
+            gemCount++;
+        }
+        else { inventory.push_back(item); }
     }
 }
 
-void Character::useItem() {
+void Character::useItem(Tile* tile) {
     if (inventory.empty()) return;
     // default: remove first item
     inventory.erase(inventory.begin());
 }
 
-void Character::selectNextItem() {
-    if (inventory.empty()) return;
-    selectedItemIndex = (selectedItemIndex + 1) % inventory.size();
+void Character::selectItem(int i) {
+    selectedItemIndex = i;
+}
+
+void Character::dumpItem(Tile* tile) {
+
+    if (selectedItemIndex >= inventory.size()) return;
+    Item* item = inventory[selectedItemIndex];
+    tile->setGroundItem(item);
+    item->beDumpped(x, y);
+    auto it = inventory.begin() + selectedItemIndex;
+    inventory.erase(it);
 }

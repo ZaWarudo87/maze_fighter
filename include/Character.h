@@ -1,6 +1,7 @@
 #pragma once
 #include <vector>
 #include <string>
+#include "Tile.h"
 using namespace std;
 
 class Item;
@@ -29,18 +30,19 @@ protected:
     int x, y;
     int id;
     string name;
+    int gemCount = 0;
     bool lives;
     bool stunned;
-    Dir facing;
+    char facing;
     vector<Item*> inventory;
-    int selectedItemIndex = 0;
+    int selectedItemIndex =0;
     int respawnTick = -1;
 
 public:
     Character(int id, string name) : id(id), name(name){}
     Character(int x, int y, int lives = 1, int id = 0)
         : x(x), y(y), lives(lives), stunned(false), id(id),
-        facing(Dir::DOWN), selectedItemIndex(0) {
+        facing('s'), selectedItemIndex(0) {
         }
 
     virtual ~Character() = default;
@@ -52,18 +54,32 @@ public:
     bool isStunned() const { return stunned; }
 
     string getName() const { return name; }
+    int getGemCount() const { return gemCount; }
     int getInventoryCount() const { return static_cast<int>(inventory.size()); }
+    const vector<Item*>& getInventory() const { return inventory; }
+    int getSelectedItemIndex() const { return selectedItemIndex; }
 
     void setPosition(int nx, int ny) { x = nx; y = ny; }
+    void setFacing(char dir) { 
+        switch(dir)
+        {
+            case 'w': case 'W': facing = 'w'; break;
+            case 's': case 'S': facing = 's'; break;
+            case 'a': case 'A': facing = 'a'; break;
+            case 'd': case 'D': facing = 'd'; break;
+            default: break;
+        }
+     }
     void setStunned(bool val) { stunned = val; }
     void loseLife() { if (lives > 0) lives = 0; }
 
     virtual void move(char dir);
     void pickItem(Item* item);
-    void useItem();
+    void dumpItem(Tile* tile);
+    void useItem(Tile* tile);
 
     virtual void update(int tick) = 0;
     virtual void render() const = 0;
-    void selectNextItem();
+    void selectItem(int i);
 };
 

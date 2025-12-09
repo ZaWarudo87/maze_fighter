@@ -7,10 +7,6 @@ CharacterManager::~CharacterManager() {
     clearAll();
     delete characters;
 }
-void CharacterManager::Bind(CharacterManager* cm, int playerID) {
-    this-> characters = cm->characters;
-    this-> localPlayerID = playerID;
-}
 
 // 增減角色
 void CharacterManager::addCharacter(Character* c) {
@@ -51,42 +47,3 @@ Character* CharacterManager::getPlayer_ID(int id){
     }
     return nullptr;
 }
-
-// 移動
-bool CharacterManager::moveCharacter(char dir) {
-    Character* c = getPlayer_ID(localPlayerID);
-    if (c) {
-        c->move(dir);
-        return true;
-    }
-    return false;
-}
-
-
-/*
-if (!c) return false;
-    int tx = c->getX();
-    int ty = c->getY();
-    switch (dir) {
-        case ActionType::MOVE_UP:    ty = (ty > 0) ? ty - 1 : ty; break;
-        case ActionType::MOVE_DOWN:  ty = (ty < map.getGridHeight()-1) ? ty + 1 : ty; break;
-        case ActionType::MOVE_LEFT:  tx = (tx > 0) ? tx - 1 : tx; break;
-        case ActionType::MOVE_RIGHT: tx = (tx < map.getGridWidth()-1) ? tx + 1 : tx; break;
-    }
-
-    // bounds check
-    if (tx < 0 || ty < 0 || tx >= map.getGridWidth() || ty >= map.getGridHeight()) return false;
-
-    Tile* t = map.getTile(tx, ty);
-    if (!t) return false;
-    // blocked (wall, box, etc.)
-    if (t->isBlocked()) return false;
-
-    // occupied by other character
-    Character* other = getCharacterAt(tx, ty);
-    if (other && other != c) return false;
-
-    // move
-    c->setPosition(tx, ty);
-    return true;
-*/

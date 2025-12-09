@@ -38,8 +38,21 @@ public:
     void setStat(TileStat s) { stat = s; }
     TileStat getStat() const { return stat; }
     
-    void setGroundItem(Item* item) { stat = TileStat::Item; groundItem = item; }
-    Item* getGroundItem() const { return groundItem; }
+    void setGroundItem(Item* item) { 
+        if (item == nullptr) { groundItem = nullptr; stat = TileStat::Empty; }
+        else { stat = TileStat::Item; groundItem = item; }
+    }
+    // Return pointer without removing from tile
+    Item* getGroundItem() const { 
+        return groundItem;
+    }
+    // Remove and return the ground item
+    Item* takeGroundItem() {
+        Item* item = groundItem;
+        groundItem = nullptr;
+        stat = TileStat::Empty;
+        return item;
+    }
     
     virtual void render() const;
 

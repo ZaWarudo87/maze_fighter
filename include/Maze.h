@@ -5,7 +5,7 @@
 #include <ctime>
 #include <random>
 #include <algorithm>
-
+#include <queue>
 using namespace std;   
 
 const int WIDTH = 23;

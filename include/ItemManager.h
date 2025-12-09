@@ -4,7 +4,7 @@
 
 using namespace std;
 
-enum class ItemType { GEM, BOMB, DART };
+
 
 class Map;
 class Character;

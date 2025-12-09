@@ -12,7 +12,7 @@ private:
     vector<pair<int, int>> affectedTiles() const;
 public:
     Bomb():Item() {}
-    Bomb(Tile* tile) : Item(tile) {}
+    Bomb(Tile* tile) : Item(tile, ItemType::BOMB) {}
     Bomb(int x, int y) : Item(x, y){}
 
     void use(Character& user); 

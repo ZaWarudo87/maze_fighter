@@ -28,14 +28,18 @@ private:
     CharacterManager characterManager;
     ItemManager itemManager;
     Renderer renderer;
+    int localPlayerID = 0;
 
     void makeItems();
     void addPlayer(int num, Character** player);
-    void handleInput(Character* player0);
+    void handleInput();
+    void handleMove(char key);
+    void handleSelect(char key);
+    void handleItemUse(char key);
     void handleBombs();
     void update();
     void render();
-    
+    void renderset();
     void checkCollisions();
     void checkVictoryCondition();
 

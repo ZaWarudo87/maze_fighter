@@ -7,7 +7,11 @@ using namespace std;
 
 class Bot : public Character {
 public:
-    Bot(int id, string name) : Character(id, name) {}
+    Bot(int id, string name) : Character(id, name) {
+        x = rand() % 20;
+        y = rand() % 10;
+        
+    }
     void update(int tick) override; // 可加入簡單 AI 移動
     void render() const override {
         // Column is base position (1-indexed for cursor) + x * TILE_WIDTH

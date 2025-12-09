@@ -70,6 +70,9 @@ int InputManager::classifyKey(char key) {
         case 'a': case 'A': 
         case 's': case 'S': 
         case 'd': case 'D': return 1; // movement keys
+        case '1': case '2': case '3': case '4': 
+        case '5': return 2; // selection
+        case ' ': case 'F': case 'f': return 3; // item
         
         default: return '\0';
     }

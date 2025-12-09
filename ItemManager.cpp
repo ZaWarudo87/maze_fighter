@@ -60,7 +60,7 @@ void ItemManager::updateAll(Map& map, std::vector<Character*>& chars, int tick) 
 void ItemManager::renderAll() const {
     // 每個 item 自行負責顯示其顏色與符號
     for (auto* item : activeItems) {
-        if (item) item->render();
+        if (item && item->getowner() < 0) item->render();
     }
     cout << flush;
 }

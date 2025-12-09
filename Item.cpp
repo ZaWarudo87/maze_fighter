@@ -8,7 +8,21 @@ Item::Item(Tile* tile) : ownerID(-1) {
 	}
 }
 
+Item::Item(Tile* tile, ItemType t) : ownerID(-1) {
+	if (tile) {
+		x = tile->getX();
+		y = tile->getY();
+		type = t;
+	}
+}
+
 void Item::use(Character& user) {
 	// default behaviour: mark depleted
 	depleted = true;
+}
+
+void Item::beDumpped(int x_c, int y_c){
+	ownerID = -1;
+	x = x_c;
+	y = y_c;
 }

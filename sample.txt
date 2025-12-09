@@ -1,14 +1,31 @@
-[Id = 1 的 Player_name]: [以蒐集鑽石數] gem  [Id = 2 的 Player_name]: [以蒐集鑽石數] gem
-[Id = 3 的 Player_name]: [以蒐集鑽石數] gem  [Id = 4 的 Player_name]: [以蒐集鑽石數] gem
-Time: [遊戲進行時間]
--------------------------
-|                       |
-|                       |
-|                       |
-|          地圖         |
-|                       |
-|                       |
-|                       |
-|                       |
--------------------------
+(1) Player_0：0 Gem
+(2) Bot_1：0 Gem                                                                    Time: 66
+(3) Bot_2：0 Gem
+(4) Bot_3：0 Gem
 
+
+B                                                                                           
+  P                                                                                 D       
+    D                                                                                       
+                        G         B                                                         
+                                          D                                       B         
+                                                                                            
+              D                                                                             
+              D                       B                                                     
+                                                                                            
+                          B                                       D                         
+                                                                                            
+                                                                                            
+                                            B       B                                       
+            G         D                         D                                           
+          B                                                                                 
+                                                                      B                     
+                G                                           D                               
+                                                                                            
+                                                                        D                   
+              G                                                     B                       
+                        B                 G                                                 
+                                                                                            
+
+Move: WASD | Exit: ESC | Select: NUM                                      My bag |B|D|D| | |
+                                                                          select  1 2 ^ 4 5

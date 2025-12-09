@@ -4,6 +4,8 @@
 #include "Map.h"
 #include "CharacterManager.h"
 #include "RenderConfig.h"
+#include "Character.h"
+#include "Item.h"
 
 class Renderer {
 public:
@@ -70,49 +72,73 @@ public:
         cout << flush;
     }
 
-    // Draw HUD: two lines of player info, a Time line, then leave space for the box
+    // Draw HUD: four lines of player info and a Time field placed to the right
     void drawHUD(const CharacterManager& cm, const Map& map, int elapsedSeconds) const {
         const auto& chars = cm.getAll();
-        // Line 1: players 0 & 1
-        cout << "\033[1;1H";
-        string left = "";
-        if (chars.size() > 0) {
-            left = to_string(chars[0]->getId()) + ". " + chars[0]->getName() + "：" + to_string(chars[0]->getInventoryCount()) + " Gem";
-        }
-        string right = "";
-        if (chars.size() > 1) {
-            right = to_string(chars[1]->getId()) + ". " + chars[1]->getName() + "：" + to_string(chars[1]->getInventoryCount()) + " Gem";
-        }
-        cout << left;
-        if (!right.empty()) cout << "  " << right;
-        cout << "\033[K";
 
-        // Line 2: players 2 & 3
-        cout << "\033[2;1H";
-        left = right = "";
-        if (chars.size() > 2) {
-            left = to_string(chars[2]->getId()) + ". " + chars[2]->getName() + "：" + to_string(chars[2]->getInventoryCount()) + " Gem";
+        // Print each character on its own line to match sample layout
+        for (int i = 0; i < 4; ++i) {
+            int line = 1 + i; // start at row 1
+            cout << "\033[" << line << ";1H";
+            string entry = "";
+            if (i < (int)chars.size()) {
+                // format: (id) Name：N Gem
+                entry = "(" + to_string(chars[i]->getId()) + ") " + chars[i]->getName() + "：" + to_string(chars[i]->getGemCount()) + " Gem";
+            }
+            cout << entry;
+            cout << "\033[K"; // clear remainder of the line
         }
-        if (chars.size() > 3) {
-            right = to_string(chars[3]->getId()) + ". " + chars[3]->getName() + "：" + to_string(chars[3]->getInventoryCount()) + " Gem";
-        }
-        cout << left;
-        if (!right.empty()) cout << "  " << right;
-        cout << "\033[K";
 
-        // Line 3: Time
-        cout << "\033[3;1H";
+        // Place Time to the right of the map on row 2 (same row as player 2 in sample)
+        int timeRow = 2;
+        int timeCol = map.getGridWidth() * TILE_WIDTH + 5; // a few columns right of the map
+        if (timeCol < 15) timeCol = 15; // ensure a minimum spacing
+        cout << "\033[" << timeRow << ";" << timeCol << "H";
         cout << "Time: " << elapsedSeconds;
         cout << "\033[K";
 
         cout << flush;
     }
 
-    // Draw footer: display controls and exit instructions below the map
-    void drawFooter(const Map& map) const {
+    // Draw footer: display controls, bag with selected item indicator, and selection hints
+    void drawFooter(const Map& map, const Character* localPlayer) const {
         int footerRow = MAP_TOP + map.getGridHeight() + 1;
+        int footerRow2 = footerRow + 1;
+
+        // Left controls line
         cout << "\033[" << footerRow << ";1H";
-        cout << "Move: WASD or Arrow Keys | Exit: ESC";
+        cout << "Move: WASD | Exit: ESC | Select: NUM";
+        // Print bag info to the right of the map area
+        int bagCol = map.getGridWidth() * TILE_WIDTH + 5;
+        if (bagCol < 30) bagCol = 30;
+        cout << "\033[" << footerRow << ";" << bagCol << "H";
+        cout << "My bag ";
+        
+        // Display inventory items (up to 5 slots)
+        const auto& inv = localPlayer->getInventory();
+        for (int i = 0; i < 5; ++i) {
+            cout << "|";
+            if (i < (int)inv.size()) {
+                cout << inv[i]->getSymbol();
+            } else {
+                cout << " ";
+            }
+        }
+        cout << "|";
+        cout << "\033[K";
+
+        // Selection help line below
+        cout << "\033[" << footerRow2 << ";" << bagCol << "H";
+        cout << "select  ";
+        int selectedIdx = localPlayer->getSelectedItemIndex();
+        for (int i = 1; i <= 5; ++i) {
+            if (i == selectedIdx + 1) {
+                cout << "^ ";
+            } else {
+                cout << to_string(i) << " ";
+            }
+        }
         cout << "\033[K" << flush;
     }
+
 };
