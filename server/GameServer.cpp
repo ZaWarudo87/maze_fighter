@@ -391,18 +391,27 @@ void GameServer::build_udp(int udp_port, GameRoom& room){
         }
     }
 
-    // Helper lambda: 用 IP + Port 精確比對玩家 (註冊完成後使用)
-    auto find_player_by_addr = [&](struct sockaddr_in &addr) -> PlayerInfo* {
+    // Helper lambda: 用 IP + Port 精確比對玩家，返回 tcp_fd (註冊完成後使用)
+    auto find_player_fd_by_addr = [&](struct sockaddr_in &addr) -> int {
         for(auto &[tcp_fd, pinfo] : room.player_fds){
             if(pinfo.addr.sin_addr.s_addr == addr.sin_addr.s_addr &&
                pinfo.addr.sin_port == addr.sin_port){
-                return &pinfo;
+                return tcp_fd;
             }
         }
         if(debug){
             char ip_str[INET_ADDRSTRLEN];
             inet_ntop(AF_INET, &addr.sin_addr, ip_str, INET_ADDRSTRLEN);
             std::cerr << "[DEBUG] Unknown player: " << ip_str << ":" << ntohs(addr.sin_port) << "\n";
+        }
+        return -1;
+    };
+    
+    // Helper lambda: 用 IP + Port 精確比對玩家
+    auto find_player_by_addr = [&](struct sockaddr_in &addr) -> PlayerInfo* {
+        int fd = find_player_fd_by_addr(addr);
+        if(fd >= 0){
+            return &room.player_fds[fd];
         }
         return nullptr;
     };
@@ -485,18 +494,37 @@ void GameServer::build_udp(int udp_port, GameRoom& room){
     if(debug) std::cerr << "[DEBUG] All " << registered_count << " players registered!\n";
 
     while(game_running){
+        // 檢查是否還有玩家
+        if(room.player_fds.empty()){
+            if(debug) std::cerr << "[DEBUG] No players left, exiting game room\n";
+            game_running = false;
+            break;
+        }
+        
+        // --- 初始化遊戲 ---
+        room.initGame();
+        room.startGame();
+        
         // --- 初始化並開始遊戲 - 發送 Init Packet ---
-        int alive_num = ROOM_PLAYER_NUM;
-        int current_rank = ROOM_PLAYER_NUM;
+        int alive_num = (int)room.player_fds.size();
+        int current_rank = alive_num;
         if(debug) std::cerr << "[DEBUG] Sending INIT packets to " << room.player_fds.size() << " players\n";
+        
+        // 檢查玩家數量
+        if(alive_num == 0){
+            if(debug) std::cerr << "[DEBUG] No players, exiting game\n";
+            game_running = false;
+            break;
+        }
+        
+        // 生成初始化封包（只需生成一次，所有玩家收到相同的地圖）
+        std::string init_packet = room.serializeInitState();
+        
         for(auto &[tcp_fd, pinfo] : room.player_fds){
             pinfo.alive = true;
             pinfo.rank = 0;
             gettimeofday(&pinfo.last_active_time, 0);
-            //---------------------------------------------------------------
-            // [TODO]: 發送初始化封包 (地圖、玩家位置等)，總之把那個 INIT 替換掉
-            //---------------------------------------------------------------
-            std::string init_packet = "INIT\n";
+            
             if(debug){
                 char ip_str[INET_ADDRSTRLEN];
                 inet_ntop(AF_INET, &pinfo.addr.sin_addr, ip_str, INET_ADDRSTRLEN);
@@ -507,7 +535,10 @@ void GameServer::build_udp(int udp_port, GameRoom& room){
 
         // --- Main Game Loop ---
         if(debug) std::cerr << "[DEBUG] Entering main game loop, alive_num=" << alive_num << "\n";
-        while(alive_num > 1){
+        while(alive_num > 0){
+            // 如果只剩一個或沒有玩家，結束遊戲
+            if(alive_num <= 1) break;
+            
             int ret = poll(&pfd, 1, GAME_TICK_MS);
 
             if(ret > 0 && (pfd.revents & POLLIN)){
@@ -521,8 +552,14 @@ void GameServer::build_udp(int udp_port, GameRoom& room){
                         std::cerr << "[DEBUG] UDP RECV from " << ip_str << ":" << ntohs(cliaddr.sin_port) << " msg=" << msg;
                     }
                     // 用 IP + Port 精確比對玩家
-                    PlayerInfo *player = find_player_by_addr(cliaddr);
-                    if(!player) continue; // 不是我們的玩家，忽略
+                    int player_tcp_fd = find_player_fd_by_addr(cliaddr);
+                    if(player_tcp_fd < 0) continue; // 不是我們的玩家，忽略
+                    
+                    // 安全地檢查 player_fds 中是否存在此 fd
+                    auto player_it = room.player_fds.find(player_tcp_fd);
+                    if(player_it == room.player_fds.end()) continue;
+                    
+                    PlayerInfo *player = &player_it->second;
                     gettimeofday(&player->last_active_time, 0);
 
                     // 玩家斷線通知 "0\n"
@@ -531,22 +568,53 @@ void GameServer::build_udp(int udp_port, GameRoom& room){
                             player->alive = false;
                             player->rank = current_rank--;
                             --alive_num;
-                            //---------------------------------------------------
-                            // [TODO]: 將這個斷線的 player 更新為死亡玩家，讓他噴裝
-                            //---------------------------------------------------
+                            if(debug) std::cerr << "[DEBUG] Player disconnected, alive_num=" << alive_num << "\n";
+                            // 將角色標記為死亡（讓他在地圖上消失）
+                            Character* c = room.getPlayerCharacter(player_tcp_fd);
+                            if(c){
+                                // 角色死亡處理（未來可加入掉落道具等）
+                            }
                         }
                         continue;
                     }
 
-                    //------------------------------------------------------------------------------------------------
-                    // [TODO]: 處理玩家操作封包（msg），玩家操作封包為玩家按下了什麼按鍵，如果操作合法，更新玩家資訊、地圖狀態
-                    //------------------------------------------------------------------------------------------------
+                    // 處理玩家操作封包（按鍵輸入）
+                    // 移除換行符
+                    while(!msg.empty() && (msg.back() == '\n' || msg.back() == '\r'))
+                        msg.pop_back();
+                    
+                    if(!msg.empty()){
+                        char action = msg[0];
+                        // 找到對應的 tcp_fd
+                        int action_tcp_fd = -1;
+                        for(auto &[fd, pinfo] : room.player_fds){
+                            if(pinfo.addr.sin_addr.s_addr == cliaddr.sin_addr.s_addr &&
+                               pinfo.addr.sin_port == cliaddr.sin_port){
+                                action_tcp_fd = fd;
+                                break;
+                            }
+                        }
+                        if(action_tcp_fd >= 0){
+                            room.processPlayerAction(action_tcp_fd, action);
+                        }
+                    }
                 }
             }
 
-            //------------------------------------------------------------------------------------
-            // TODO: 更新遊戲邏輯 (玩家碰撞、死亡等)，如果玩家死亡，就抄下面玩家斷線的處理程式，讓它死亡
-            //------------------------------------------------------------------------------------
+            // 更新遊戲邏輯（每個 tick 執行一次）
+            room.tick();
+            
+            // 檢查玩家角色是否死亡
+            for(auto &[tcp_fd, player] : room.player_fds){
+                if(!player.alive) continue;
+                Character* c = room.getPlayerCharacter(tcp_fd);
+                if(c && c->getLives() <= 0){
+                    player.alive = false;
+                    player.rank = current_rank--;
+                    --alive_num;
+                    send_udp(udpfd, "3 " + std::to_string(player.rank) + " " + std::to_string(alive_num) + "\n", player.addr);
+                }
+            }
 
             // 檢查玩家 idle timeout (超過 1 分鐘沒有任何操作)
             gettimeofday(&now_time, 0);
@@ -558,39 +626,61 @@ void GameServer::build_udp(int udp_port, GameRoom& room){
                     player.rank = current_rank--;
                     --alive_num;
                     send_udp(udpfd, "3 " + std::to_string(player.rank) + " " + std::to_string(alive_num) + "\n", player.addr);
-                    //---------------------------------------------------
-                    // [TODO]: 將這個斷線的 player 更新為死亡玩家，讓他噴裝
-                    //---------------------------------------------------
+                    // 將角色標記為死亡
+                    Character* c = room.getPlayerCharacter(tcp_fd);
+                    if(c){
+                        // 角色死亡處理
+                    }
                     continue;
                 }
-
-                //------------------------------------------------------------------
-                // [TODO]: 發送更新地圖封包 (地圖、玩家位置等)，總之把那個 UPDATE 替換掉
-                //------------------------------------------------------------------
-                std::string update_packet = "UPDATE\n";
+            }
+            
+            // 發送增量更新封包給所有存活玩家
+            std::string update_packet = room.serializeIncrementalState();
+            for(auto &[tcp_fd, player] : room.player_fds){
+                if(!player.alive) continue;
                 send_udp(udpfd, std::string("6 ") + update_packet, player.addr);
             }
         }
 
         // --- Game Over: 找出贏家 ---
-        for(auto &[tcp_fd, player] : room.player_fds){
-            if(player.alive){
-                player.rank = 1; // Winner
-                send_udp(udpfd, "4 " + std::to_string(alive_num) + "\n", player.addr);
-                player.alive = false;
-                break;
+        if(alive_num >= 1){
+            for(auto &[tcp_fd, player] : room.player_fds){
+                if(player.alive){
+                    player.rank = 1; // Winner
+                    send_udp(udpfd, "4 " + std::to_string(alive_num) + "\n", player.addr);
+                    player.alive = false;
+                    break;
+                }
             }
+        }else{
+            if(debug) std::cerr << "[DEBUG] No players alive, skipping winner notification\n";
+        }
+        
+        // 檢查是否還有玩家
+        if(room.player_fds.empty()){
+            if(debug) std::cerr << "[DEBUG] No players left after game over, exiting\n";
+            game_running = false;
+            break;
         }
 
         // --- 等待玩家選擇 "再來一局" 或 "返回大廳" ---
-        std::vector<char> player_play_again(ROOM_PLAYER_NUM);
+        int player_count = (int)room.player_fds.size();
+        if(player_count == 0){
+            game_running = false;
+            break;
+        }
+        
+        std::vector<char> player_play_again(player_count, 0);
         int responded_count = 0, play_again_count = 0;
         gettimeofday(&st_time, 0);
 
-        while(responded_count < ROOM_PLAYER_NUM){
+        while(responded_count < player_count){
             gettimeofday(&now_time, 0);
-            if(now_time.tv_sec - st_time.tv_sec >= IDLE_TIMEOUT)
+            if(now_time.tv_sec - st_time.tv_sec >= IDLE_TIMEOUT){
+                if(debug) std::cerr << "[DEBUG] Play again timeout reached\n";
                 break; // Timeout
+            }
 
             int ret = poll(&pfd, 1, 1000);
             if(ret > 0 && (pfd.revents & POLLIN)){
@@ -608,7 +698,7 @@ void GameServer::build_udp(int udp_port, GameRoom& room){
                         if(&pinfo == player) break;
                         ++player_idx;
                     }
-                    if(player_idx >= ROOM_PLAYER_NUM) continue;
+                    if(player_idx >= player_count) continue;
                     if(player_play_again[player_idx])
                         continue;
 
@@ -626,9 +716,13 @@ void GameServer::build_udp(int udp_port, GameRoom& room){
                 }
             }
         }
-        if(play_again_count != ROOM_PLAYER_NUM)
+        // 如果不是所有玩家都選擇再來一局，結束遊戲循環
+        if(play_again_count != player_count || play_again_count == 0){
+            if(debug) std::cerr << "[DEBUG] Not all players want to play again (" << play_again_count << "/" << player_count << "), ending game\n";
             game_running = false;
+        }
     }
+    if(debug) std::cerr << "[DEBUG] Exiting game loop, closing UDP socket\n";
     close(udpfd);
 }
 

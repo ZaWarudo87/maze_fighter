@@ -19,10 +19,8 @@ COPY Makefile ./
 # Create obj directory
 RUN mkdir -p obj
 
-# Build client only
-RUN make obj/GameClient.o obj/SocketWrap.o obj/Signal.o && \
-    g++ -Wall -Iinclude -g -O2 -D_REENTRANT -o client_main client/main.cpp \
-    obj/GameClient.o obj/SocketWrap.o obj/Signal.o -lpthread
+# Build client using Makefile
+RUN make client
 
 # Run client
 # Usage: docker run -it --network host maze_fighter_client <server_ip> <port> <nickname>
