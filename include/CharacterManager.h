@@ -13,7 +13,8 @@ private:
 public:
     CharacterManager() : characters(new vector<Character*>()) {}
     ~CharacterManager();
-
+    
+    void init(Map& map);
     void Bind(CharacterManager* cm, int playerID);
     void addCharacter(Character* c);
     void removeCharacter(Character* c);

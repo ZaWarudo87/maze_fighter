@@ -10,7 +10,7 @@ public:
     Bot(int id, string name) : Character(id, name) {
         x = rand() % 20;
         y = rand() % 10;
-        
+        lives = true;
     }
     void update(Tile* t, int tick) override; // 可加入簡單 AI 移動
     void render() const override {

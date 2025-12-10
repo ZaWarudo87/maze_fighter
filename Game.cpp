@@ -12,6 +12,7 @@ Game::Game() : running(true) {
 void Game::init(int numPlayers, Character** players) {
     
     addPlayer(numPlayers, players);
+    characterManager.init(game_map);
     makeItems();
     
 };

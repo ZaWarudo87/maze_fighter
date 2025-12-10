@@ -3,6 +3,30 @@
 #include <algorithm>
 #include "Map.h"
 
+void CharacterManager::init(Map& map) {
+    // 預期 4 名角色，若數量不足或超過，僅處理前 4 名
+    const int expected = 4;
+    if ((int)characters->size() < expected) {
+        cerr << "Warning: init expects 4 characters, got " << characters->size() << endl;
+    }
+
+    const int width = map.getGridWidth();
+    const int height = map.getGridHeight();
+    if (width <= 2 || height <= 2) return; // 保護性判斷
+
+    // 四個角落的目標座標（以 (1,1) 為左上起點，對稱到四角）
+    vector<pair<int,int>> targets = {
+        {1, 1},
+        {width - 2, 1},
+        {1, height - 2},
+        {width - 2, height - 2}
+    };
+
+    for (int i = 0; i < characters->size(); i++) {
+        (*characters)[i]->setPosition(targets[i].first, targets[i].second); // 初始位置設為無效
+    }
+}
+
 CharacterManager::~CharacterManager() {
     clearAll();
     delete characters;
