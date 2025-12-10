@@ -13,10 +13,11 @@ protected:
     bool blocked;
     TileStat stat;
     Item *groundItem;
+    Item *preservedItem;  // 保存被 fire 覆蓋的 item
 
 public:
     Tile(int x, int y, bool blocked, TileStat stat)
-        : x(x), y(y), blocked(blocked), groundItem(nullptr), stat(stat){}
+        : x(x), y(y), blocked(blocked), groundItem(nullptr), preservedItem(nullptr), stat(stat){}
 
     virtual ~Tile() = default;
     bool isBlocked() const { return blocked; }
@@ -39,8 +40,25 @@ public:
     TileStat getStat() const { return stat; }
     
     void setGroundItem(Item* item) { 
-        if (item == nullptr) { groundItem = nullptr; stat = TileStat::Empty; }
-        else { stat = TileStat::Item; groundItem = item; }
+        if (item == nullptr) {
+            // 如果要清空，檢查是否有保存的 item 需要恢復
+            if (preservedItem != nullptr) {
+                groundItem = preservedItem;
+                preservedItem = nullptr;
+                stat = TileStat::Item;
+            } else {
+                groundItem = nullptr;
+                stat = TileStat::Empty;
+            }
+        } else {
+            // 如果新 item 是 fire，且當前有非 fire 的 item，則保存它
+            if (item->getType() == ItemType::FIRE && groundItem != nullptr && groundItem->getType() != ItemType::FIRE) {
+                preservedItem = groundItem;
+            }
+            stat = TileStat::Item;
+            groundItem = item;
+            item->setPosition(x, y);
+        }
     }
     // Return pointer without removing from tile
     Item* getGroundItem() const { 
@@ -53,6 +71,12 @@ public:
         stat = TileStat::Empty;
         return item;
     }
+    
+    // 取得被保存的 item
+    Item* getPreservedItem() const { return preservedItem; }
+    
+    // 清除被保存的 item（不刪除對象）
+    void clearPreservedItem() { preservedItem = nullptr; }
     
     virtual void render() const;
 

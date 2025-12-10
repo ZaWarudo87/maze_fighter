@@ -12,12 +12,14 @@ public:
         y = rand() % 10;
         
     }
-    void update(int tick) override; // 可加入簡單 AI 移動
+    void update(Tile* t, int tick) override; // 可加入簡單 AI 移動
     void render() const override {
         // Column is base position (1-indexed for cursor) + x * TILE_WIDTH
         int col = 1 + x * TILE_WIDTH;
         int row = MAP_TOP + y;
         // Render bot as 'B' followed by space to fill TILE_WIDTH=2
-        cout << "\033[" << row << ";" << col << "HB " << flush;
+        if (lives)
+            cout << "\033[" << row << ";" << col << "HB " << flush;
+        else cout << "\033[" << row << ";" << col << "H  " << flush;
     }
 };

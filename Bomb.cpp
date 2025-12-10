@@ -1,22 +1,49 @@
 #include "Bomb.h"
+#include "Fire.h"
 #include "Character.h"
 #include <iostream>
 
-void Bomb::use(Character& user) {
-    cout << "[Bomb] 💣 placed at (" << user.getX() << "," << user.getY() << ")\n";
+void Bomb::beUsed(Character& user,int  tick, vector<Tile*> tiles) {
+    x = user.getX();
+    y = user.getY();
+    active = true;
+    affecttedTiles = tiles;
+    activeTick = tick;
+
 }
 
-void Bomb::explode() const {
-    cout << "[Bomb] 💥 Exploded with range " << range << "!\n";
+vector<Item*> Bomb::explode(int currentTick) const {
+    vector<Item*> fires;
+    for (auto t: affecttedTiles){
+        Item* fire = new Fire(t, currentTick);
+        fires.push_back(fire);
+        t->setGroundItem(fire);
+    }
+    return fires;
+    
 }
 
-std::vector<std::pair<int, int>> Bomb::affectedTiles() const {
-        vector<pair<int, int>> tiles;
-        for (int dx = -range; dx <= range; ++dx) {
-            tiles.emplace_back(dx, 0);
-        }
-        for (int dy = -range; dy <= range; ++dy) {
-            tiles.emplace_back(0, dy);
-        }
-        return tiles;
+vector<pair<int, int>> Bomb::calaffectedTiles() const {
+    vector<pair<int, int>> tiles;
+    for (int dx = -range; dx <= range; ++dx) {
+        tiles.push_back({dx + x, y});
+    }
+    for (int dy = -range; dy <= range; ++dy) {
+        tiles.push_back({x, dy + y});
+    }
+    return tiles;
+}
+
+vector<Item*> Bomb::update(int currentTick){
+    vector<Item*> fires;
+    if (!active) return fires;
+    if (currentTick - activeTick >= fuseTicks) { //放置 3 秒後引爆
+        fires = explode(currentTick);
+        
+        depleted = true;
+        active = false;
+
+        
+    }
+    return fires;
 }

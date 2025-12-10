@@ -18,8 +18,10 @@ public:
     
     void move();
     bool isActive() const { return active; };
-    void use(Character& user); 
+    void beUsed(Character& user); 
     void update(Map& map, std::vector<Character*>& entities);
+    // Provide a no-op override for the Item::update virtual signature
+    vector<Item*> update(int currentTick) override { return {}; }
     char getSymbol() const override { return 'D'; }
     // 綠底 + 黑字
     const char* getColor() const override { return "\033[30;42m"; }

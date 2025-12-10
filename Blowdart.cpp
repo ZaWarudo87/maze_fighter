@@ -4,7 +4,7 @@ void Blowdart::move() {
     // placeholder: no movement implemented
 }
 
-void Blowdart::use(Character& user) {
+void Blowdart::beUsed(Character& user) {
     // placeholder: mark as inactive
     active = false;
 }

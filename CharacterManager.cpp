@@ -23,15 +23,18 @@ void CharacterManager::clearAll() {
 }
 
 // 更新
-void CharacterManager::updateAll(int tick) {
+void CharacterManager::updateAll(Map game_map, int tick) {
     for (auto* c : *characters) {
-        if (c->isStunned() || !c->getLives()) continue;
-        c->update(tick);
+        Tile* tile = game_map.getTile(c->getX(), c->getY());
+        c->update(tile, tick);
     }
 }
 void CharacterManager::renderAll() const {
-    for (auto* c : *characters)
-        c->render();
+    for (auto* c : *characters) {
+        if (c->getLives() > 0) {
+            c->render();
+        }
+    }
 }
 
 // 獲取

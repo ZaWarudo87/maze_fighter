@@ -14,6 +14,15 @@ void Character::move(char dir) {
 void Character::pickItem(Item* item) {
     if (!item) return;
     if ((int)inventory.size() < MAX_INVENTORY) {
+        // Fire cannot be stored; stepping on it kills the character
+        if (item->getType() == ItemType::FIRE) {
+            lives = false;
+            item->markDepleted();
+            return;
+        } else if (item->getType() == ItemType::BOMB && item->isActive()){
+            return;
+        }
+
         item->setPosition(-1, -1); // remove from map
         item->setowner(this->id);
         if (item->getType() == ItemType::GEM) {
@@ -23,10 +32,19 @@ void Character::pickItem(Item* item) {
     }
 }
 
-void Character::useItem(Tile* tile) {
-    if (inventory.empty()) return;
-    // default: remove first item
-    inventory.erase(inventory.begin());
+Item* Character::getItem(){
+    if (selectedItemIndex >= inventory.size()) return nullptr;
+    return inventory[selectedItemIndex];
+}
+
+void Character::useItem(Tile* tile, int tick, vector<Tile*> affected) {
+    Item* item = getItem();
+    auto it = inventory.begin() + selectedItemIndex;
+    inventory.erase(it);
+
+    item->beUsed(*this, tick, affected);
+    tile->setGroundItem(item);
+    
 }
 
 void Character::selectItem(int i) {
@@ -35,8 +53,7 @@ void Character::selectItem(int i) {
 
 void Character::dumpItem(Tile* tile) {
 
-    if (selectedItemIndex >= inventory.size()) return;
-    Item* item = inventory[selectedItemIndex];
+    Item* item = getItem();
     tile->setGroundItem(item);
     item->beDumpped(x, y);
     auto it = inventory.begin() + selectedItemIndex;

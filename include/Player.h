@@ -12,12 +12,16 @@ public:
     }
     
     void handleInput(char key);
-    void update(int tick) override {}
+
     void render() const override {
         // Column is base position (1-indexed for cursor) + x * TILE_WIDTH
+        
         int col = 1 + x * TILE_WIDTH;
         int row = MAP_TOP + y;
         // Render player as 'P' followed by space to fill TILE_WIDTH=2
-        cout << "\033[" << row << ";" << col << "HP " << flush;
+        if (!lives) 
+            cout << "\033[" << row << ";" << col << "H" << "  " << flush;
+        else
+            cout << "\033[" << row << ";" << col << "HP " << flush;
     }
 };

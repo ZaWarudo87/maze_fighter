@@ -19,7 +19,7 @@ public:
     void removeCharacter(Character* c);
     void clearAll();
 
-    void updateAll(int tick);
+    void updateAll(Map game_map, int tick);
     void renderAll() const;
     bool moveCharacter(char dir);
 

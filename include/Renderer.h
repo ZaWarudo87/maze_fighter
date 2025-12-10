@@ -72,6 +72,32 @@ public:
         cout << flush;
     }
 
+    void drawTileAt(const Map& map, Tile* t) const {
+        int x = t->getX();
+        int y = t->getY();
+        if (!t) return;
+        int row = MAP_TOP + y;
+        int col = x * TILE_WIDTH + 1;
+        cout << "\033[" << row << ";" << col << "H";
+        // draw background
+        if (t->getStat() == TileStat::Wall) {
+            cout << "\033[48;5;94m" << string(TILE_WIDTH, ' ') << "\033[0m";
+        } else {
+            cout << string(TILE_WIDTH, ' ');
+        }
+        // if item present, draw it over the background
+        Item* it = t->getGroundItem();
+        if (it) {
+            cout << "\033[" << row << ";" << col << "H" << it->getColor() << it->getSymbol() << ' ' << "\033[0m";
+        }
+        cout << flush;
+    }
+
+    void drawTileAt(const Map& map, const vector<Tile*>& tiles) const {
+        for (auto t: tiles) { drawTileAt(map, t); }
+    }
+
+
     // Draw HUD: four lines of player info and a Time field placed to the right
     void drawHUD(const CharacterManager& cm, const Map& map, int elapsedSeconds) const {
         const auto& chars = cm.getAll();
@@ -83,7 +109,7 @@ public:
             string entry = "";
             if (i < (int)chars.size()) {
                 // format: (id) Name：N Gem
-                entry = "(" + to_string(chars[i]->getId()) + ") " + chars[i]->getName() + "：" + to_string(chars[i]->getGemCount()) + " Gem";
+                entry = "(" + to_string(chars[i]->getId()) + ") " + chars[i]->getName() + "：" + to_string(chars[i]->getGemCount()) + " Gem, Live: " + to_string(chars[i]->getLives());
             }
             cout << entry;
             cout << "\033[K"; // clear remainder of the line

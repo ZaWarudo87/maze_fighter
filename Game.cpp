@@ -77,7 +77,7 @@ void Game::handleInput(){
             case 2:  // item select
                 handleSelect (key);
                 break;
-            case 3:
+            case 3: // item use
                 handleItemUse(key);
                 break;
             default: break;
@@ -87,6 +87,7 @@ void Game::handleInput(){
 
 void Game::handleMove(char key){
     Character* player0 = characterManager.getPlayer_ID(localPlayerID);
+    if (player0->getLives() <= 0) return; // dead players do not respond
     int ox = player0->getX();
     int oy = player0->getY();
     player0->move(key);
@@ -95,7 +96,7 @@ void Game::handleMove(char key){
                 if (newLoc->getStat() == TileStat::Item && player0->getInventoryCount() < MAX_INVENTORY) {
                     // takeGroundItem removes the item from the tile and returns it
                     player0->pickItem(newLoc->takeGroundItem());
-            renderer.drawTileAt(game_map, newLoc->getX(), newLoc->getY());
+            renderer.drawTileAt(game_map, newLoc);
         }
         renderer.drawTileAt(game_map, ox, oy);
         player0->render();
@@ -105,6 +106,7 @@ void Game::handleMove(char key){
 }
 void Game::handleSelect (char key){
     Character* player0 = characterManager.getPlayer_ID(localPlayerID);
+    if (player0->getLives() <= 0) return; // ignore selection when dead
     int index = key - '1';
     if (index >= 0 && index < player0->getInventoryCount()) {
         player0->selectItem(index);
@@ -115,17 +117,27 @@ void Game::handleSelect (char key){
 }
 void Game::handleItemUse(char key){
     Character* player0 = characterManager.getPlayer_ID(localPlayerID);
+    if (player0->getLives() <= 0) return; // ignore item actions when dead
     switch(key){
-        case ' ':
+        case ' ': // drop
         {
             Tile* t = game_map.getTile(player0->getX(), player0->getY());
             player0->dumpItem(t);
             break;
         }
-        case 'f': case 'F':
+        case 'f': case 'F': // use
         {
+            Item* i = player0->getItem();
+            if (i == nullptr) break;
             Tile* t = game_map.getTile(player0->getX(), player0->getY());
-            player0->useItem(t);
+            
+            i->setPosition(player0->getX(), player0->getY());
+            t->setGroundItem(i);
+
+            vector<Tile*> tiles = game_map.getTiles(t);
+            player0->useItem(t, currentTick, tiles);
+            //cout << "press F\n";
+            //if(!tiles.empty()) itemManager.makeItem(ItemType::FIRE, tiles, currentTick);
             break;
         }
         default:
@@ -133,13 +145,34 @@ void Game::handleItemUse(char key){
     }
 }
 void Game::handleBombs(){}
-void Game::update(){}
+void Game::update(){
+    // Update characters (check for fire damage) first
+    characterManager.updateAll(game_map, currentTick);
+    
+    // Update items (fires, etc.) and redraw any tiles that changed state
+    vector<Tile*> dirty = itemManager.updateAll(game_map, currentTick);
+    if (!dirty.empty()) {
+        renderer.drawTileAt(game_map, dirty);
+    }
+}
 void Game::render(){
     
     // Incremental render: only update HUD and entities; map background is kept as-is
     renderer.drawHUD(characterManager, game_map, currentTick);
-    // items and characters draw themselves at their positions
+    // items
     itemManager.renderAll();
+    // Explicitly clear tiles of dead characters to remove stale symbols
+    vector<Tile*> deadTiles;
+    for (auto* c : characterManager.getAll()) {
+        if (c->getLives() <= 0) {
+            Tile* t = game_map.getTile(c->getX(), c->getY());
+            if (t) deadTiles.push_back(t);
+        }
+    }
+    if (!deadTiles.empty()) {
+        renderer.drawTileAt(game_map, deadTiles);
+    }
+    // Render only alive characters
     characterManager.renderAll();
     // draw footer with instructions
     Character* localPlayer = characterManager.getPlayer_ID(localPlayerID);
@@ -169,12 +202,17 @@ void Game::runTests(int numPlayers) {
     InputManager::init();
     bool testing = true;
     while (testing && running) {
-        handleInput();
+        
+        handleInput();      
         currentTick++;
+
         renderer.drawHUD(characterManager, game_map, currentTick);
-        characterManager.renderAll();
+        renderer.drawTileAt(game_map, itemManager.updateAll(game_map, currentTick));
         itemManager.renderAll();
+        characterManager.updateAll(game_map, currentTick);
+        characterManager.renderAll();
         renderer.drawFooter(game_map, p);
+
         this_thread::sleep_for(chrono::milliseconds(20));
         if (currentTick >= 10000) {
             testing = false;

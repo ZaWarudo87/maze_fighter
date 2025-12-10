@@ -14,6 +14,7 @@
 #include "Gem.h"
 #include "Bomb.h"
 #include "Blowdart.h"
+#include "Fire.h"
 
 
 using namespace std;

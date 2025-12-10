@@ -58,6 +58,7 @@ public:
     int getInventoryCount() const { return static_cast<int>(inventory.size()); }
     const vector<Item*>& getInventory() const { return inventory; }
     int getSelectedItemIndex() const { return selectedItemIndex; }
+    Item* getItem();
 
     void setPosition(int nx, int ny) { x = nx; y = ny; }
     void setFacing(char dir) { 
@@ -71,14 +72,24 @@ public:
         }
      }
     void setStunned(bool val) { stunned = val; }
-    void loseLife() { if (lives > 0) lives = 0; }
 
     virtual void move(char dir);
     void pickItem(Item* item);
     void dumpItem(Tile* tile);
-    void useItem(Tile* tile);
+    void useItem(Tile* tile, int tick, vector<Tile*> affected);
 
-    virtual void update(int tick) = 0;
+    virtual void update(Tile* tile, int tick) {
+        // 如果所在位置有火焰，則失去生命
+        if (lives) {
+            // 活著才檢查火焰
+            // 這裡假設有一個函式 getTileAt(x, y) 可以取得角色所在的 Tile
+            // 並且 Tile 有一個方法 getGroundItem() 可以取得地上的物品
+            Item* item = tile ? tile->getGroundItem() : nullptr;
+            if (item && item->getType() == ItemType::FIRE) {
+                lives = 0;
+            }
+        } 
+    }
     virtual void render() const = 0;
     void selectItem(int i);
 };

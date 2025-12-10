@@ -16,9 +16,12 @@ Item::Item(Tile* tile, ItemType t) : ownerID(-1) {
 	}
 }
 
-void Item::use(Character& user) {
+void Item::beUsed(Character& user, int tick, vector<Tile*> affected) {
 	// default behaviour: mark depleted
-	depleted = true;
+}
+
+vector<Item*> Item::update(int currentTick){
+	return {};
 }
 
 void Item::beDumpped(int x_c, int y_c){

@@ -6,23 +6,22 @@ const int BOMB_RANGE = 5;
 class Bomb : public Item {
 private:
     int placedTick = 0;
-    int fuseTicks = 3; // 炸彈引信時間 (可調)
+    int fuseTicks = 300; // 炸彈引信時間 (可調)
     int range = BOMB_RANGE;
-    string name = "Bomb";
-    vector<pair<int, int>> affectedTiles() const;
 public:
     Bomb():Item() {}
     Bomb(Tile* tile) : Item(tile, ItemType::BOMB) {}
     Bomb(int x, int y) : Item(x, y){}
 
-    void use(Character& user); 
-
+    void beUsed(Character& user, int tick, vector<Tile*> affected); 
+    vector<pair<int, int>> calaffectedTiles() const ;
     void setPlacedTick(int tick) { placedTick = tick; }
     bool isExploded(int currentTick) const {
         return (currentTick - placedTick) >= fuseTicks;
     }
-    void explode() const;
+    vector<Item*> update(int currentTick);
+    vector<Item*> explode(int currentTick) const;
     char getSymbol() const override { return 'B'; }
     // 綠底 + 黑字
-    const char* getColor() const override { return "\033[30;42m"; }
+    const char* getColor() const override { return (!active) ? "\033[30;42m" : "\033[37;41m";}
 };

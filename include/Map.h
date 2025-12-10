@@ -9,6 +9,7 @@
 #include "Gem.h"
 #include "Bomb.h"
 #include "Blowdart.h"
+#include "Fire.h"
 
 class CharacterManager;
 class ItemManager;
@@ -37,4 +38,6 @@ public:
     int getGridWidth() const { return grid.empty() ? 0 : (int)grid[0].size(); }
     int getGridHeight() const { return (int)grid.size(); }
     vector<Tile*> getEmptyTiles(int num, CharacterManager* characterManager, int maxAttempts = 1000);
+    Tile* getEmptyTile(CharacterManager* characterManager = nullptr);
+    vector<Tile*> getTiles(Tile* centerTile);
 };
