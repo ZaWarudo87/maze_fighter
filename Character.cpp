@@ -31,6 +31,8 @@ void Character::pickItem(Item* item) {
             return;
         } else if (item->getType() == ItemType::BOMB && item->isActive()){
             return;
+        } else if (item->getType() == ItemType::DART && item->isActive()){
+            return;
         }
 
         item->setPosition(-1, -1); // remove from map

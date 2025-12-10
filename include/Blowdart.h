@@ -20,12 +20,33 @@ public:
     Blowdart(Tile* tile, int tick) : Item(tile, ItemType::DART) { activeTick = tick; };
     Blowdart(int x, int y) : Item(x, y){ };
     
-    Tile* move(int currentTick);
+    vector<Tile*> move(int currentTick);
     bool isActive() const { return active; };
     void beUsed(Character& user, int tick, vector<Tile*> affected = {}) override;
     // Override Item::update to return vector<Item*>
     vector<Item*> update(int currentTick) override ;
-    string getSymbol() const override { return (!active) ? "D" : "\u2191"; }
+    string getSymbol() const override { 
+        if (!active) return "D";
+        switch (facing)
+        {
+        case 'w':
+            return "\u2191";
+            break;
+        case 's':
+            return "\u2193";
+            break;
+        case 'a':
+            return "\u2190";
+            break;
+        case 'd':
+            return "\u2192";
+            break;
+        default:
+            return "D";
+            break;
+        }
+     
+    }
     // 綠底 + 黑字
     const char* getColor() const override { return (!active) ? "\033[30;42m" : "\033[31;40m"; }
 };

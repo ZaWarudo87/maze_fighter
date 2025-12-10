@@ -1,50 +1,42 @@
 #include "Blowdart.h"
 
-Tile* Blowdart::move(int currentTick) {
-    if (affecttedTiles.empty()) return nullptr;
+vector<Tile*> Blowdart::move(int currentTick) {
+    vector<Tile*> changedTiles;
     
-    // 第一次移動時，清除起始位置的 dart
-    if (affecttedTiles[0]->getGroundItem() == this) {
-        affecttedTiles[0]->setGroundItem(nullptr);
+    if (affecttedTiles.size() <=1 ) return changedTiles;
+
+    if(affecttedTiles[1]->isBlocked()){
+        active = false;
+        depleted = false;
+        return changedTiles;
     }
     
-    // 嘗試移動到下一個 tile
-    if (affecttedTiles.size() > 1) {
-        Tile* nextTile = affecttedTiles[1];
-        
-        // 檢查下一格是否被阻擋或有角色
-        if (nextTile->isBlocked()) {
-            // 撞牆，停在當前位置
-            active = false;
-            depleted = false;  // 保留在原地，不清除
-            return affecttedTiles[0];
-        }
-        
-        // 檢查是否有角色在該位置
-        // (需要傳入 CharacterManager 來檢查，這裡假設已檢查)
-        
-        // 移動到下一格
-        nextTile->setGroundItem(this);
-        setPosition(nextTile->getX(), nextTile->getY());
-        
-        // 更新 affecttedTiles，移除已經過的 tile
-        affecttedTiles.erase(affecttedTiles.begin());
-        
-        return nextTile;
-    }
+    Tile* next = affecttedTiles[1];
+    Tile* now = affecttedTiles[0];
+
+    // 移動到下一格
+    next->setGroundItem(this);
+    now->setGroundItem(nullptr);
     
-    // 飛行到終點，停在原地
-    active = false;
-    depleted = false;  // 保留在原地
-    return affecttedTiles[0];
+    setPosition(next->getX(), next->getY());
+    affecttedTiles.erase(affecttedTiles.begin());
+    
+    // 記錄需要重繪的 tile
+    changedTiles.push_back(now);  // 舊位置
+    changedTiles.push_back(next); // 新位置
+    
+    return changedTiles;
 }
 
 
 void Blowdart::beUsed(Character& user, int tick, vector<Tile*> affected) {
-    // placeholder: mark as inactive
+    // 重置 owner，讓 item 能被渲染
+    ownerID = -1;
+    
     active = true;
     activeTick = tick; 
     affecttedTiles = affected;
+    depleted = false;
 }
 
 
@@ -56,13 +48,18 @@ vector<Item*> Blowdart::update(int currentTick) {
         // 飛行結束，停在原地
         active = false;
         depleted = false;  // 保留在原地，供下一個人拾取
+        affecttedTiles.clear();
         return {};
     }
     
     // 每 duration ticks 移動一次
     if (keepTick >= duration) {
         keepTick = 0;
-        Tile* result = move(currentTick);
+        vector<Tile*> changedTiles = move(currentTick);
+        
+        // 將變化的 tile 加入 affecttedTiles 以便 ItemManager 重繪
+        this->affecttedTiles.insert(this->affecttedTiles.end(), changedTiles.begin(), changedTiles.end());
+        
         if (!active) {
             // move 已停止飛行（撞牆或到終點）
             return {};

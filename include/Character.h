@@ -23,7 +23,7 @@ struct PlayerAction {
 
 enum class Dir { UP, DOWN, LEFT, RIGHT };
 const int MAX_INVENTORY = 5;
-const int RESPAWN_SECONDS = 3; // n 秒復活 (可調)
+const int RESPAWN_SECONDS = 150; // n 秒解暈 (可調)
 
 class Character {
 protected:
@@ -74,8 +74,17 @@ public:
             Item* item = tile ? tile->getGroundItem() : nullptr;
             if (item && item->getType() == ItemType::FIRE) {
                 lives = 0;
+            } else if (item && item->getType() == ItemType::DART && item->isActive()) {
+                stunned = true;
             }
         } 
+        if (stunned) {
+            respawnTick ++;
+        }
+        if (respawnTick >= RESPAWN_SECONDS) {
+            stunned = false;
+            respawnTick = -1;
+        }
     }
     virtual void render() const = 0;
     void selectItem(int i);

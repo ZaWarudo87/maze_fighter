@@ -83,7 +83,7 @@ void Game::handleInput(){
 }
 void Game::handleMove(char key){
     Character* player0 = characterManager.getPlayer_ID(localPlayerID);
-    if (player0->getLives() <= 0) return; // dead players do not respond
+    if (player0->getLives() <= 0 || player0->isStunned()) return; // dead players do not respond
     int ox = player0->getX();
     int oy = player0->getY();
     player0->move(key);
@@ -113,7 +113,7 @@ void Game::handleSelect (char key){
 }
 void Game::handleItemUse(char key){
     Character* player0 = characterManager.getPlayer_ID(localPlayerID);
-    if (player0->getLives() <= 0) return; // ignore item actions when dead
+    if (player0->getLives() <= 0 || player0->isStunned()) return; // ignore item actions when dead
     switch(key){
         case ' ': // drop
         {

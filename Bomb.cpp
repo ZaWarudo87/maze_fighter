@@ -4,10 +4,10 @@
 #include <iostream>
 
 void Bomb::beUsed(Character& user,int  tick, vector<Tile*> tiles) {
+    ownerID = -1;  // 重置 owner，讓 item 能被渲染
     active = true;
     affecttedTiles = tiles;
     activeTick = tick;
-
 }
 
 vector<Item*> Bomb::explode(int currentTick) const {

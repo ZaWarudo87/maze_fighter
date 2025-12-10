@@ -51,8 +51,9 @@ public:
                 stat = TileStat::Empty;
             }
         } else {
-            // 如果新 item 是 fire，且當前有非 fire 的 item，則保存它
-            if (item->getType() == ItemType::FIRE && groundItem != nullptr && groundItem->getType() != ItemType::FIRE) {
+            // Fire 或 Dart 覆蓋時，暫存原本的 item，離開後恢復
+            if ((item->getType() == ItemType::FIRE || item->getType() == ItemType::DART) &&
+                groundItem != nullptr && groundItem != item) {
                 preservedItem = groundItem;
             }
             stat = TileStat::Item;

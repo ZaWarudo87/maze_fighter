@@ -52,14 +52,44 @@ void ItemManager::clearAll() {
 }
 
 vector<Tile*> ItemManager::updateAll(Map& map, int tick) {
+    vector<Tile*> needUpdate;
+    
+    // 記錄 DART 移動前的位置
+    vector<pair<Item*, pair<int, int>>> dartPositions;
+    for (auto& item : activeItems) {
+        if (item->getType() == ItemType::DART && item->isActive()) {
+            dartPositions.push_back({item, {item->getX(), item->getY()}});
+        }
+    }
+    
     vector<Item*> temp;
+    vector<Tile*> changedTiles;
     for (auto& item : activeItems) {
         vector<Item*> newItem = item->update(tick);
+        changedTiles = item->getaffectedTiles();
+        needUpdate.insert(needUpdate.end(), changedTiles.begin(), changedTiles.end());
         temp.insert(temp.end(), newItem.begin(), newItem.end());
+    }
+    
+    // 檢查 DART 是否移動，如果移動了就記錄舊位置需要重繪
+    for (auto& [dartItem, oldPos] : dartPositions) {
+        int oldX = oldPos.first;
+        int oldY = oldPos.second;
+        int newX = dartItem->getX();
+        int newY = dartItem->getY();
+        
+        if (oldX != newX || oldY != newY) {
+            // DART 移動了，舊位置需要重繪
+            Tile* oldTile = map.getTile(oldX, oldY);
+            if (oldTile) needUpdate.push_back(oldTile);
+            
+            // 新位置也需要重繪
+            Tile* newTile = map.getTile(newX, newY);
+            if (newTile) needUpdate.push_back(newTile);
+        }
     }
 
     // 然後清理耗盡的 item
-    vector<Tile*> needUpdate;
     auto it = remove_if(activeItems.begin(), activeItems.end(), [&](Item* item) {
         if (!item->isDepleted()) return false;
 

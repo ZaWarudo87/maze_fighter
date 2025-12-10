@@ -17,7 +17,8 @@ Item::Item(Tile* tile, ItemType t) : ownerID(-1) {
 }
 
 void Item::beUsed(Character& user, int tick, vector<Tile*> affected) {
-	// default behaviour: mark depleted
+	// 預設行為：重置 owner，讓 item 能被渲染
+	ownerID = -1;
 }
 
 vector<Item*> Item::update(int currentTick){

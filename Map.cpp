@@ -121,18 +121,26 @@ vector<Tile*> Map::getAffectedTiles(Tile* centerTile) {
             }
         }
     } else if (item->getType() == ItemType::DART) {
-
+        // 計算 DART 沿著 facing 方向的完整飛行路線
         char facing = item->getfacing();
+        tiles.push_back(centerTile); // include starting tile
+        
+        int dx = (facing == 'a') ? -1 : (facing == 'd') ? 1 : 0;
+        int dy = (facing == 'w') ? -1 : (facing == 's') ? 1 : 0;
+        
+        // 沿著方向掃描到 DART_RANGE 或遇到障礙
+        for (int step = 1; step <= DART_RANGE; ++step) {
+            int nx = cx + dx * step;
+            int ny = cy + dy * step;
+            if (nx < 0 || ny < 0 || nx >= getGridWidth() || ny >= getGridHeight()) break;
+            Tile* tile = getTile(nx, ny);
+            if (!tile) break;
+            if (tile->isBlocked()) break; // stop at wall/box
+            tiles.push_back(tile);
+        }
 
-        int nx = cx + (facing == 'a') ? -1 : (facing == 'd') ? 1 : 0;
-        int ny = cy + (facing == 'w') ? -1 : (facing == 's') ? 1 : 0;
 
-        if (nx < 0 || ny < 0 || nx >= getGridWidth() || ny >= getGridHeight()) return tiles;
-
-        Tile* tile = getTile(nx, ny);
-        if (tile && !tile->isBlocked()) tiles.push_back(tile);
     }
-    
 
     return tiles;
 }
