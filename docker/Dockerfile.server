@@ -19,10 +19,8 @@ COPY Makefile ./
 # Create obj directory
 RUN mkdir -p obj
 
-# Build server only
-RUN make obj/GameServer.o obj/GameRoom.o obj/Signal.o obj/SocketWrap.o && \
-    g++ -Wall -Iinclude -g -O2 -D_REENTRANT -o server_main server/main.cpp \
-    obj/GameServer.o obj/GameRoom.o obj/Signal.o obj/SocketWrap.o -lpthread
+# Build server using Makefile
+RUN make server
 
 # Expose TCP port (default 8080) and UDP ports (8090-8122 for game rooms)
 EXPOSE 8080/tcp

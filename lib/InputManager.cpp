@@ -1,4 +1,4 @@
-#include "include/InputManager.h"
+#include "InputManager.h"
 #include <iostream>
 
 #ifndef _WIN32

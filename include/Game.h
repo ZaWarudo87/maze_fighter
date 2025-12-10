@@ -37,7 +37,6 @@ private:
     void handleMove(char key);
     void handleSelect(char key);
     void handleItemUse(char key);
-    void handleBombs();
     void update();
     void render();
     void renderset();

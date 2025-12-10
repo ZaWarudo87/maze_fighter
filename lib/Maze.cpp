@@ -29,7 +29,7 @@ int find(int i) {
     if (parent[i] != i) parent[i] = find(parent[i]); 
     return parent[i]; 
 }
-void union_set(int i, int j) { parent[find(j)] = find(i); }
+void union_set(int i, int j) { parent[find(i)] = find(j); }
 
 void make_edges() {
     edges.clear();
@@ -80,7 +80,7 @@ void kruskal_maze() {
     init_maze();
 
     make_edges();
-    shuffle_edges();
+    //shuffle_edges();
 
     for (int i = 0; i < edge_count; i++) {
         Edge e = edges[i];
@@ -209,9 +209,15 @@ vector<vector<bool>> MakeMap() {
     // Step 2: 應用四象限對稱性
     applySingleSymmetry(new_maze, N, M);
 
+    // 不知道哪來的洞，補一下
+    new_maze[1][0] = 1;
+    new_maze[1][new_M - 1] = 1;
+    new_maze[new_N - 2][0] = 1;
+    new_maze[new_N - 2][new_M - 1] = 1;
+
     // Step 3: 強制打通四塊地圖之間的接縫，確保完全連通
     // 打通中心垂直線（column M-1 和 M）
-    for (int y = 1; y < new_N - 1; ++y) {
+    /*for (int y = 1; y < new_N - 1; ++y) {
         new_maze[y][M - 1] = 0;
         new_maze[y][M] = 0;
     }
@@ -220,6 +226,86 @@ vector<vector<bool>> MakeMap() {
     for (int x = 1; x < new_M - 1; ++x) {
         new_maze[N - 1][x] = 0;
         new_maze[N][x] = 0;
+    }*/
+
+    // 打通四個角落與中心點
+    int corners[4][4] = {
+        {1, 1, new_N / 2, new_M / 2},               // Top-left & center
+        {1, new_M - 2, new_N / 2, new_M / 2 + 1},      // Top-right & center
+        {new_N - 2, 1, new_N / 2 + 1, new_M / 2},      // Bottom-left & center
+        {new_N - 2, new_M - 2, new_N / 2 + 1, new_M / 2 + 1} // Bottom-right & center
+    };
+    for(auto& corner : corners) {
+        int y = corner[0];
+        int x = corner[1];
+        int cy = corner[2];
+        int cx = corner[3];
+        // 確保起點與終點是通道
+        if (new_maze[y][x]) new_maze[y][x] = 0;
+        if (new_maze[cy][cx]) new_maze[cy][cx] = 0;
+
+        // 四向位移（上、下、左、右）
+        const int dirs[4][2] = {{-1,0},{1,0},{0,-1},{0,1}};
+        int H = new_N, W = new_M;
+
+        // 嘗試連通直到成功或達到上限（避免無窮迴圈）
+        int max_iter = H * W;
+        int iter = 0;
+        bool connected = false;
+
+        while (!connected && iter++ < max_iter) {
+            // BFS 從 (y,x) 能到達的所有格子（只走通道）
+            vector<vector<char>> visited(H, vector<char>(W, 0));
+            queue<pair<int,int>> q;
+            visited[y][x] = 1;
+            q.push({y, x});
+            vector<pair<int,int>> reachable; // 記錄所有可到達的格子
+
+            while (!q.empty()) {
+            auto cur = q.front(); q.pop();
+            reachable.push_back(cur);
+            if (cur.first == cy && cur.second == cx) {
+                connected = true;
+                break;
+            }
+            for (auto &d : dirs) {
+                int ny = cur.first + d[0];
+                int nx = cur.second + d[1];
+                if (ny >= 0 && ny < H && nx >= 0 && nx < W && !visited[ny][nx] && !new_maze[ny][nx]) {
+                visited[ny][nx] = 1;
+                q.push({ny, nx});
+                }
+            }
+            }
+
+            if (connected) break;
+
+            // 找到 reachable 中，附近為牆且離 (cy,cx) 最近的牆，拆掉它
+            int best_d = INT_MAX;
+            int break_y = -1, break_x = -1;
+            for (auto &cell : reachable) {
+            int ry = cell.first;
+            int rx = cell.second;
+            for (auto &d : dirs) {
+                int ny = ry + d[0];
+                int nx = rx + d[1];
+                if (ny >= 0 && ny < H && nx >= 0 && nx < W && new_maze[ny][nx]) {
+                int dist = abs(ny - cy) + abs(nx - cx);
+                if (dist < best_d) {
+                    best_d = dist;
+                    break_y = ny;
+                    break_x = nx;
+                }
+                }
+            }
+            }
+
+            // 若找不到任何可拆牆（不應該發生），則跳出避免無窮迴圈
+            if (break_y == -1) break;
+
+            // 拆牆（將牆變成通道），然後重試 BFS
+            new_maze[break_y][break_x] = 0;
+        }
     }
 
     return new_maze;

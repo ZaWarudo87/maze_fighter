@@ -17,12 +17,12 @@ CLIENT_SRCS = client/main.cpp
 SERVER_OBJS = $(OBJDIR)/GameServer.o $(OBJDIR)/GameRoom.o $(OBJDIR)/Bot.o \
               $(OBJDIR)/Character.o $(OBJDIR)/CharacterManager.o \
               $(OBJDIR)/Map.o $(OBJDIR)/Maze.o $(OBJDIR)/Tile.o \
-              $(OBJDIR)/Game.o $(OBJDIR)/Item.o $(OBJDIR)/ItemManager.o \
+              $(OBJDIR)/Item.o $(OBJDIR)/ItemManager.o \
               $(OBJDIR)/Bomb.o $(OBJDIR)/Blowdart.o \
               $(OBJDIR)/SocketWrap.o $(OBJDIR)/Signal.o
 
 # Object files - Client
-CLIENT_OBJS = $(OBJDIR)/GameClient.o $(OBJDIR)/Game.o \
+CLIENT_OBJS = $(OBJDIR)/GameClient.o \
               $(OBJDIR)/Character.o $(OBJDIR)/CharacterManager.o \
               $(OBJDIR)/Map.o $(OBJDIR)/Maze.o $(OBJDIR)/Tile.o \
               $(OBJDIR)/Item.o $(OBJDIR)/ItemManager.o \
