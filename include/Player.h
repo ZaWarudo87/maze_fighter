@@ -18,10 +18,17 @@ public:
         
         int col = 1 + x * TILE_WIDTH;
         int row = MAP_TOP + y;
+        char f = (facing == 'w') ? '^' 
+                : (facing == 's') ? 'v'
+                : (facing == 'a') ? '<'
+                : (facing == 'd') ? '>' : facing;
+
         // Render player as 'P' followed by space to fill TILE_WIDTH=2
         if (!lives) 
             cout << "\033[" << row << ";" << col << "H" << "  " << flush;
-        else
-            cout << "\033[" << row << ";" << col << "HP " << flush;
+        else{
+            cout << "\033[" << row << ";" << col << "H" << f << " " << flush;
+        }
+            //cout << "\033[" << row << ";" << col << "HP " << flush;
     }
 };

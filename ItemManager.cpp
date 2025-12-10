@@ -58,22 +58,23 @@ vector<Tile*> ItemManager::updateAll(Map& map, int tick) {
         temp.insert(temp.end(), newItem.begin(), newItem.end());
     }
 
+    // 然後清理耗盡的 item
     vector<Tile*> needUpdate;
     auto it = remove_if(activeItems.begin(), activeItems.end(), [&](Item* item) {
         if (!item->isDepleted()) return false;
 
-        // Common cleanup: clear ground item pointer if the tile matches item position
+        // 清除所在位置的 groundItem（如果還指向自己的話）
         Tile* tile = map.getTile(item->getX(), item->getY());
-        if (tile) {
-            tile->setGroundItem(nullptr);
+        if (tile && tile->getGroundItem() == item) {
+            tile->setGroundItem(nullptr);  // Fire 會自動恢復被保存的 item
             needUpdate.push_back(tile);
         }
 
+        // Bomb 需要安排重生
         if (item->getType() == ItemType::FIRE) {
             vector<Tile*> affected = item->getaffectedTiles();
             needUpdate.insert(needUpdate.end(), affected.begin(), affected.end());
         } else if (item->getType() == ItemType::BOMB) {
-            // schedule respawn after fuseTicks (~300) at the same location
             waitingItem.push_back({ItemType::BOMB, tick + 300, item->getX(), item->getY()});
         }
 
@@ -83,6 +84,7 @@ vector<Tile*> ItemManager::updateAll(Map& map, int tick) {
 
     // 真正縮小 vector 的大小
     activeItems.erase(it, activeItems.end());
+
     for (auto tile: needUpdate){
         if (tile) tile->setGroundItem(tile->getGroundItem()); // ensure state consistent; ground already cleared above
     }

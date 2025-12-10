@@ -3,10 +3,20 @@
 
 void Character::move(char dir) {
     switch (dir) {
-        case 'w': case 'W': y = (y > 0) ? y - 1 : y; break;
-        case 's': case 'S': y = y + 1; break;
-        case 'a': case 'A': x = (x > 0) ? x - 1 : x; break;
-        case 'd': case 'D': x = x + 1; break;
+        case 'w': case 'W':
+            y = (y > 0) ? y - 1 : y; 
+            facing = 'w'; break;
+        case 's': case 'S':
+            y = y + 1; 
+            facing = 's'; 
+            break;
+        case 'a': case 'A': 
+            x = (x > 0) ? x - 1 : x;
+            facing = 'a'; 
+            break;
+        case 'd': case 'D':
+            x = x + 1; facing = 'd';
+            break;
         default: return;
     }
 }
@@ -34,17 +44,16 @@ void Character::pickItem(Item* item) {
 
 Item* Character::getItem(){
     if (selectedItemIndex >= inventory.size()) return nullptr;
+    inventory[selectedItemIndex]->setfacing(facing);
     return inventory[selectedItemIndex];
 }
 
-void Character::useItem(Tile* tile, int tick, vector<Tile*> affected) {
-    Item* item = getItem();
+void Character::useItem(Item* item, int tick, vector<Tile*> affected) {
+    
     auto it = inventory.begin() + selectedItemIndex;
     inventory.erase(it);
 
     item->beUsed(*this, tick, affected);
-    tile->setGroundItem(item);
-    
 }
 
 void Character::selectItem(int i) {

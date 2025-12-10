@@ -24,15 +24,15 @@ public:
     int getX() const { return x; }
     int getY() const { return y; }
     // 回傳代表此格的顯示字元
-    virtual char getSymbol() const {
-        if (groundItem != nullptr) return 'o';
+    virtual string getSymbol() const {
+        if (groundItem != nullptr) return "o";
         switch (stat) {
-            case TileStat::Empty: return ' ';
-            case TileStat::Wall: return '#';
-            case TileStat::Box: return 'X';
-            case TileStat::Explosion: return '*';
-            case TileStat::Item: return groundItem ? groundItem->getSymbol() : 'o';
-            default: return groundItem ? groundItem->getSymbol() : 'o';
+            case TileStat::Empty: return " ";
+            case TileStat::Wall: return"#";
+            case TileStat::Box: return "X";
+            case TileStat::Explosion: return "*";
+            case TileStat::Item: return groundItem ? groundItem->getSymbol() : "o";
+            default: return groundItem ? groundItem->getSymbol() : "o";
         }
     }
     

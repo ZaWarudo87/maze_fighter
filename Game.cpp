@@ -14,28 +14,24 @@ void Game::init(int numPlayers, Character** players) {
     addPlayer(numPlayers, players);
     characterManager.init(game_map);
     makeItems();
-    
+    renderset();
+    this_thread::sleep_for(chrono::milliseconds(700));
+    InputManager::init();
 };
 void Game::gameLoop(){
-    // use member currentTick (not a local shadow) so HUD/time stays in sync
-    // initialize input for interactive session
-    InputManager::init();
-    renderer.hideCursor();
+    Character* p = characterManager.getPlayer_ID(localPlayerID);
     while (running) {
-        handleInput();
-        handleBombs();
+        
+        handleInput();      
+        currentTick++;
+
+        renderer.drawHUD(characterManager, game_map, currentTick);
         update();
         render();
-        checkCollisions();
-        checkVictoryCondition();
+        renderer.drawFooter(game_map, p);
 
-        currentTick++;
-        // pause between frames so movement and rendering are observable
-        this_thread::sleep_for(chrono::milliseconds(frameDelay));
+        this_thread::sleep_for(chrono::milliseconds(20));
     }
-    // restore terminal before exiting loop
-    InputManager::restore();
-    renderer.showCursor();
 }
 
 void Game::makeItems() {
@@ -85,7 +81,6 @@ void Game::handleInput(){
         }
     }
 }
-
 void Game::handleMove(char key){
     Character* player0 = characterManager.getPlayer_ID(localPlayerID);
     if (player0->getLives() <= 0) return; // dead players do not respond
@@ -128,33 +123,29 @@ void Game::handleItemUse(char key){
         }
         case 'f': case 'F': // use
         {
-            Item* i = player0->getItem();
-            if (i == nullptr) break;
-            Tile* t = game_map.getTile(player0->getX(), player0->getY());
+            Item* item = player0->getItem();
+            if (item == nullptr) break;
+            Tile* tile = game_map.getTile(player0->getX(), player0->getY());
             
-            i->setPosition(player0->getX(), player0->getY());
-            t->setGroundItem(i);
+            item->setPosition(player0->getX(), player0->getY());
+            tile->setGroundItem(item);
 
-            vector<Tile*> tiles = game_map.getTiles(t);
-            player0->useItem(t, currentTick, tiles);
-            //cout << "press F\n";
-            //if(!tiles.empty()) itemManager.makeItem(ItemType::FIRE, tiles, currentTick);
+            vector<Tile*> tiles = game_map.getAffectedTiles(tile);
+            player0->useItem(item, currentTick, tiles);
             break;
         }
         default:
             break;
     }
 }
-void Game::handleBombs(){}
+
 void Game::update(){
     // Update characters (check for fire damage) first
     characterManager.updateAll(game_map, currentTick);
     
     // Update items (fires, etc.) and redraw any tiles that changed state
     vector<Tile*> dirty = itemManager.updateAll(game_map, currentTick);
-    if (!dirty.empty()) {
-        renderer.drawTileAt(game_map, dirty);
-    }
+    renderer.drawTileAt(game_map, dirty);
 }
 void Game::render(){
     
@@ -196,32 +187,11 @@ void Game::runTests(int numPlayers) {
     players[0] = new Player(1, 1, 0);
     localPlayerID = 0;
     init(numPlayers, (Character**)players);
-    renderset();
-    this_thread::sleep_for(chrono::milliseconds(700));
-
-    Player* p = dynamic_cast<Player*>(characterManager.getPlayer_ID(0));
-    InputManager::init();
-    bool testing = true;
-    while (testing && running) {
-        
-        handleInput();      
-        currentTick++;
-
-        renderer.drawHUD(characterManager, game_map, currentTick);
-        renderer.drawTileAt(game_map, itemManager.updateAll(game_map, currentTick));
-        itemManager.renderAll();
-        characterManager.updateAll(game_map, currentTick);
-        characterManager.renderAll();
-        renderer.drawFooter(game_map, p);
-
-        this_thread::sleep_for(chrono::milliseconds(20));
-        if (currentTick >= 10000) {
-            testing = false;
-        }
-    }
+    
+    gameLoop();
+    
     InputManager::restore();
     renderer.showCursor();
-    // final render
     renderer.clear();
     render();
 }

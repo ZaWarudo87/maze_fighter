@@ -61,29 +61,16 @@ public:
     Item* getItem();
 
     void setPosition(int nx, int ny) { x = nx; y = ny; }
-    void setFacing(char dir) { 
-        switch(dir)
-        {
-            case 'w': case 'W': facing = 'w'; break;
-            case 's': case 'S': facing = 's'; break;
-            case 'a': case 'A': facing = 'a'; break;
-            case 'd': case 'D': facing = 'd'; break;
-            default: break;
-        }
-     }
+    void setFacing(char dir) { facing = (dir < 'a') ? dir + ('a' - 'A') : dir; }
     void setStunned(bool val) { stunned = val; }
 
     virtual void move(char dir);
     void pickItem(Item* item);
     void dumpItem(Tile* tile);
-    void useItem(Tile* tile, int tick, vector<Tile*> affected);
+    void useItem(Item* item, int tick, vector<Tile*> affected);
 
     virtual void update(Tile* tile, int tick) {
-        // 如果所在位置有火焰，則失去生命
         if (lives) {
-            // 活著才檢查火焰
-            // 這裡假設有一個函式 getTileAt(x, y) 可以取得角色所在的 Tile
-            // 並且 Tile 有一個方法 getGroundItem() 可以取得地上的物品
             Item* item = tile ? tile->getGroundItem() : nullptr;
             if (item && item->getType() == ItemType::FIRE) {
                 lives = 0;

@@ -4,8 +4,6 @@
 #include <iostream>
 
 void Bomb::beUsed(Character& user,int  tick, vector<Tile*> tiles) {
-    x = user.getX();
-    y = user.getY();
     active = true;
     affecttedTiles = tiles;
     activeTick = tick;
@@ -20,7 +18,6 @@ vector<Item*> Bomb::explode(int currentTick) const {
         t->setGroundItem(fire);
     }
     return fires;
-    
 }
 
 vector<pair<int, int>> Bomb::calaffectedTiles() const {
@@ -38,12 +35,12 @@ vector<Item*> Bomb::update(int currentTick){
     vector<Item*> fires;
     if (!active) return fires;
     if (currentTick - activeTick >= fuseTicks) { //放置 3 秒後引爆
-        fires = explode(currentTick);
-        
+        // 先標記為耗盡，這樣 ItemManager 會在下一輪清理
         depleted = true;
         active = false;
-
         
+        // 產生火焰
+        fires = explode(currentTick);
     }
     return fires;
 }

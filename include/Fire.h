@@ -25,6 +25,6 @@ public:
         return {};
     }
 
-    char getSymbol() const override { return (!depleted) ? 'X' : ' '; }
+    string getSymbol() const override { return (!depleted) ? "X" : " "; }
     const char* getColor() const override { return (depleted) ? "" : "\033[30;41m";}
 };

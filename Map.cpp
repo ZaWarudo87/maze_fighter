@@ -36,51 +36,18 @@ Tile* Map::getTile(int x, int y) const {
 }
 
 vector<Tile*> Map::getEmptyTiles(int num, CharacterManager* characterManager, int maxAttempts) {
-        vector<Tile*> result;
-        if (num <= 0) return result;
+    vector<Tile*> result;
+    if (num <= 0) return result;
 
-        int maxX = width * 2;
-        int maxY = height * 2;
-
-        random_device rd;
-        static mt19937 gen(rd());
-        uniform_int_distribution<> distX(0, maxX - 1);
-        uniform_int_distribution<> distY(0, maxY - 1);
-
-        while ((int)result.size() < num) {
-            bool found = false;
-            for (int i = 0; i < maxAttempts && (int)result.size() < num; ++i) {
-                int x = distX(gen);
-                int y = distY(gen);
-                Tile* t = getTile(x, y);
-                if (!t) continue;
-                if (t->isBlocked()) continue;
-                if (t->getGroundItem() != nullptr) continue;
-                if (characterManager && characterManager->getCharacterAt(x, y) != nullptr) continue;
-                if (find(result.begin(), result.end(), t) != result.end()) continue;
-                result.push_back(t);
-                found = true;
-            }
-
-            if (!found) {
-                // fallback linear scan
-                for (int yy = 0; yy < maxY && (int)result.size() < num; ++yy) {
-                    for (int xx = 0; xx < maxX && (int)result.size() < num; ++xx) {
-                        Tile* t = getTile(xx, yy);
-                        if (!t) continue;
-                        if (t->isBlocked()) continue;
-                        if (t->getGroundItem() != nullptr) continue;
-                        if (characterManager && characterManager->getCharacterAt(xx, yy) != nullptr) continue;
-                        if (find(result.begin(), result.end(), t) != result.end()) continue;
-                        result.push_back(t);
-                    }
-                }
-                break;
-            }
-        }
-
-        return result;
+    // 重複呼叫 getEmptyTile 來收集多個空 tile
+    for (int i = 0; i < num; ++i) {
+        Tile* t = getEmptyTile(characterManager);
+        if (!t) break;  // 找不到空 tile，停止
+        result.push_back(t);
     }
+
+    return result;
+}
 
 Tile* Map::getEmptyTile(CharacterManager* characterManager) {
     int maxX = getGridWidth();
@@ -128,8 +95,10 @@ void Map::draw() const {
     }
 }
 
-vector<Tile*> Map::getTiles(Tile* centerTile) {
+vector<Tile*> Map::getAffectedTiles(Tile* centerTile) {
     vector<Tile*> tiles;
+    //tiles.push_back(centerTile);
+
     if (!centerTile) return tiles;
 
     Item* item = centerTile->getGroundItem();
@@ -152,8 +121,18 @@ vector<Tile*> Map::getTiles(Tile* centerTile) {
             }
         }
     } else if (item->getType() == ItemType::DART) {
-        // TODO: Add dart-specific logic here if needed
+
+        char facing = item->getfacing();
+
+        int nx = cx + (facing == 'a') ? -1 : (facing == 'd') ? 1 : 0;
+        int ny = cy + (facing == 'w') ? -1 : (facing == 's') ? 1 : 0;
+
+        if (nx < 0 || ny < 0 || nx >= getGridWidth() || ny >= getGridHeight()) return tiles;
+
+        Tile* tile = getTile(nx, ny);
+        if (tile && !tile->isBlocked()) tiles.push_back(tile);
     }
+    
 
     return tiles;
 }

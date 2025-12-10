@@ -39,5 +39,5 @@ public:
     int getGridHeight() const { return (int)grid.size(); }
     vector<Tile*> getEmptyTiles(int num, CharacterManager* characterManager, int maxAttempts = 1000);
     Tile* getEmptyTile(CharacterManager* characterManager = nullptr);
-    vector<Tile*> getTiles(Tile* centerTile);
+    vector<Tile*> getAffectedTiles(Tile* centerTile);
 };
