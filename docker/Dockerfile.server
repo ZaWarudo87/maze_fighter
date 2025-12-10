@@ -1,0 +1,32 @@
+# Server Dockerfile for maze_fighter
+FROM ubuntu:22.04
+
+# Install build dependencies
+RUN apt-get update && apt-get install -y \
+    g++ \
+    make \
+    && rm -rf /var/lib/apt/lists/*
+
+# Set working directory
+WORKDIR /app
+
+# Copy source files
+COPY include/ ./include/
+COPY lib/ ./lib/
+COPY server/ ./server/
+COPY Makefile ./
+
+# Create obj directory
+RUN mkdir -p obj
+
+# Build server only
+RUN make obj/GameServer.o obj/GameRoom.o obj/Signal.o obj/SocketWrap.o && \
+    g++ -Wall -Iinclude -g -O2 -D_REENTRANT -o server_main server/main.cpp \
+    obj/GameServer.o obj/GameRoom.o obj/Signal.o obj/SocketWrap.o -lpthread
+
+# Expose TCP port (default 8080) and UDP ports (8090-8122 for game rooms)
+EXPOSE 8080/tcp
+EXPOSE 8090-8122/udp
+
+# Run server (no arguments needed)
+ENTRYPOINT ["./server_main"]
