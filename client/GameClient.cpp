@@ -229,6 +229,7 @@ void GameClient::connect_udp(){
                         std::cout << "\033[2J\033[H"; // Clear screen
                         //---------------------------------------------------
                         // [TODO]: 在這裡進行地圖渲染，地圖資料是 msg.substr(2)
+                        
                         //---------------------------------------------------
                         // std::cout << msg.substr(2);
                     }
@@ -273,6 +274,8 @@ void GameClient::connect_udp(){
                         case 's': case 'S': cmd = "s\n"; break;
                         case 'a': case 'A': cmd = "a\n"; break;
                         case 'd': case 'D': cmd = "d\n"; break;
+                        case 'f': case 'F': cmd = "f\n"; break;
+                        case ' ': cmd = " \n"; break;
                         case 'q': case 'Q':
                             send_udp(udpfd, "0\n", udp_servaddr);
                             send_tcp(sockfd, "2\n");
