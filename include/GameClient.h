@@ -3,23 +3,63 @@
 
 #include <termios.h>
 #include <unistd.h>
+#include <string>
+#include <vector>
+#include <tuple>
 
 #include "SocketWrap.h"
+#include "Map.h"
+#include "CharacterManager.h"
+#include "ItemManager.h"
+#include "Renderer.h"
+#include "InputManager.h"
 
 class GameClient : public SocketWrap{
 private:
-    int sockfd, tcp_port, udp_port;
+    int sockfd, tcp_port, udp_port, map_width, map_height;
     struct sockaddr_in tcp_servaddr, udp_servaddr;
     std::string nickname, server_ip;
     static struct termios oldt;
     static volatile sig_atomic_t shutdown_flag;
 
+    // 遊戲相關成員
+    Map game_map;
+    CharacterManager characterManager;
+    ItemManager itemManager;
+    Renderer renderer;
+    InputManager inputManager;
+    int localPlayerID;
+    int currentTick;
+    bool gameRunning;
+    bool game_initialized;
+
     static void restore_terminal();
     void set_terminal();
+    
+    // 渲染方法
+    void initRender();
+    void clearRender();
+    void renderGame();
+    void drawHUD();
+    void drawFooter();
+    void renderGameState(const std::string& state_data);
+    void renderMapData(const std::string& map_data, int width, int height);
+    void renderCharacters(const std::vector<std::tuple<int, int, int, bool, bool>>& char_states);
+    void renderDirtyTiles(const std::vector<std::tuple<int, int, char>>& dirty_tiles);
+    void clearCharacterAt(int x, int y);  // 清除某位置的角色顯示
+    
+    // 追蹤角色上一幀位置 (id, x, y, alive, stunned)
+    std::vector<std::tuple<int, int, int, bool, bool>> prevCharStates;
+    int mapWidth, mapHeight;
+    
+    // 解析方法
+    void parseInitState(const std::string& data);
+    void parseGameState(const std::string& data);
+    void parseDeltaState(const std::string& data);  // 增量更新解析
 
 public:
     GameClient(std::string s = "127.0.0.1", int p = PORT, std::string n = "nickname", bool d = 0, bool sd = 0):
-        server_ip(s), tcp_port(p), nickname(n) {
+        server_ip(s), tcp_port(p), nickname(n), localPlayerID(-1), currentTick(0), gameRunning(false), game_initialized(false), mapWidth(0), mapHeight(0) {
             SocketWrap::shutdown_flag = &shutdown_flag;
             debug = d;
             so_debug = sd;

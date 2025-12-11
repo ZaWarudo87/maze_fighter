@@ -44,7 +44,7 @@ client_main
 *.dwo
 
 .vscode/
-obj/
+obj/*
 
 # Docker
 docker-compose.override.yml
