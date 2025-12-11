@@ -37,7 +37,14 @@
 *.out
 *.app
 
+server_main
+client_main
+
 # debug information files
 *.dwo
 
 .vscode/
+obj/*
+
+# Docker
+docker-compose.override.yml

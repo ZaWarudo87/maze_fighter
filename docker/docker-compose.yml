@@ -1,0 +1,25 @@
+version: '3.8'
+
+services:
+  server:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.server
+    container_name: maze_fighter_server
+    ports:
+      - "8080:8080/tcp"
+      - "8090-8122:8090-8122/udp"
+    restart: unless-stopped
+
+  # Client is meant to be run interactively, not as a service
+  # Use: docker-compose run --rm client <server_ip> <port> <nickname>
+  client:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.client
+    container_name: maze_fighter_client
+    network_mode: host
+    stdin_open: true
+    tty: true
+    profiles:
+      - client
