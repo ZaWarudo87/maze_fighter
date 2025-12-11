@@ -7,7 +7,10 @@
 volatile sig_atomic_t* SocketWrap::shutdown_flag = 0;
 
 void SocketWrap::sig_int(int signo){
-    std::cout << "\nReceived SIGINT, shutting down...\n";
+    // Note: Only use async-signal-safe functions in signal handlers!
+    // write() is async-signal-safe, std::cout is NOT.
+    const char msg[] = "\nReceived SIGINT, shutting down...\n";
+    write(STDOUT_FILENO, msg, sizeof(msg) - 1);
     *shutdown_flag = 1;
 }
 

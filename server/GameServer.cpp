@@ -22,25 +22,15 @@
 #define GAME_TICK_MS 15   // 15ms game tick
 
 // Static member definition
-std::map<pid_t, GameRoom> GameServer::game_rooms;
+std::set<pid_t> GameServer::game_rooms;
 volatile sig_atomic_t GameServer::shutdown_flag = 0;
 
 void GameServer::sig_chld(int signo){
     pid_t pid;
     int stat;
-    while((pid = waitpid(-1, &stat, WNOHANG)) > 0){
-        if(WIFEXITED(stat)){
-            std::cout << "Child " << pid << " terminated with exit status " << WEXITSTATUS(stat) << "\n";
-        }else{
-            std::cout << "Child " << pid << " terminated abnormally\n";
-        }
-        // for(auto& [room_pid, room] : game_rooms){
-        //     std::cout << "Current game room pid: " << room_pid << "\n";
-        // }
-        // std::cout << "Erasing game room for pid " << pid << "\n";
-        // game_rooms.erase(pid);
-        // std::cout << "erase successful\n";
-    }
+    // Note: Only use async-signal-safe functions here!
+    // Do NOT use std::cout, std::cerr, or any C++ I/O in signal handlers.
+    while((pid = waitpid(-1, &stat, WNOHANG)) > 0) {}
 }
 
 void GameServer::build_tcp(){
@@ -286,16 +276,20 @@ void GameServer::build_tcp(){
                 }else if(childpid == 0){
                     // Child: close listenfd and tcp_fds, run UDP game
                     if(debug) std::cerr << "[DEBUG] Child process started, pid=" << getpid() << "\n";
+                    // Reset SIGINT to default in child - parent handles shutdown
+                    signal(SIGINT, SIG_DFL);
                     close(listenfd);
                     for(int i = 0; i < ROOM_PLAYER_NUM; ++i)
                         close(tcp_fds[i]);
                     build_udp(udp_port, room);
                     if(debug) std::cerr << "[DEBUG] Child process exiting\n";
-                    exit(0);
+                    // Use _exit() to avoid calling destructors (which would call stop())
+                    _exit(0);
                 }else{
                     // Parent: 保留 tcp_fds 以便處理返回大廳，玩家移入 in_game_players
                     if(debug) std::cerr << "[DEBUG] Parent: forked child pid=" << childpid << "\n";
-                    game_rooms[childpid] = room;
+                    // Just track the child PID, don't store GameRoom (avoids copy issues)
+                    game_rooms.insert(childpid);
                     // 把玩家加入 in_game_players
                     for(int i = 0; i < ROOM_PLAYER_NUM; ++i){
                         int idx = confirm_start_idx + i;
@@ -644,6 +638,7 @@ void GameServer::build_udp(int udp_port, GameRoom& room){
             std::string update_packet = room.serializeIncrementalState();
             for(auto &[tcp_fd, player] : room.player_fds){
                 if(!player.alive) continue;
+                else if(shutdown_flag) break;
                 send_udp(udpfd, std::string("6 ") + update_packet, player.addr);
             }
         }
@@ -735,32 +730,70 @@ void GameServer::stop(){
     //----------------------------------------------
     // [TODO]: 如果有什麼需要釋放的東西，記得在這裡處理
     //----------------------------------------------
+    if(debug) std::cerr << "[DEBUG] stop() called\n";
+    
+    // Ignore SIGCHLD during cleanup to avoid race conditions
+    // We will manually waitpid() for children
+    signal(SIGCHLD, SIG_IGN);
 
     // Close all waiting room clients
+    if(debug) std::cerr << "[DEBUG] Closing waiting room clients: " << waiting_room.size() << "\n";
     for(auto& wp : waiting_room){
-        send_tcp(wp.tcp_fd, "4\n"); // 通知斷線
-        close(wp.tcp_fd);
+        if(wp.tcp_fd >= 0){
+            send_tcp(wp.tcp_fd, "4\n"); // 通知斷線
+            close(wp.tcp_fd);
+            wp.tcp_fd = -1;
+        }
     }
     waiting_room.clear();
+    if(debug) std::cerr << "[DEBUG] waiting_room cleared\n";
 
-    // Send SIGTERM to all child processes
-    for(auto& pair : game_rooms){
-        kill(pair.first, SIGTERM);
+    // Close all in-game players' TCP connections
+    if(debug) std::cerr << "[DEBUG] Closing in-game players: " << in_game_players.size() << "\n";
+    for(auto& igp : in_game_players){
+        if(igp.tcp_fd >= 0){
+            close(igp.tcp_fd);
+            igp.tcp_fd = -1;
+        }
     }
+    in_game_players.clear();
+    if(debug) std::cerr << "[DEBUG] in_game_players cleared\n";
 
-    // Wait for children to exit
-    // while(!game_rooms.empty()){
-    //     pid_t pid = waitpid(-1, nullptr, 0);
-    //     if(pid > 0){
-    //         game_rooms.erase(pid);
-    //     }else{
-    //         break;
-    //     }
-    // }
+    // Send SIGTERM to all child processes and wait for them
+    if(debug) std::cerr << "[DEBUG] Killing child processes: " << game_rooms.size() << "\n";
+    for(pid_t pid : game_rooms){
+        if(debug) std::cerr << "[DEBUG] Killing pid " << pid << "\n";
+        kill(pid, SIGTERM);
+    }
+    
+    // Wait for all children to exit
+    if(debug) std::cerr << "[DEBUG] Waiting for children to exit\n";
+    while(!game_rooms.empty()){
+        pid_t pid = waitpid(-1, nullptr, WNOHANG);
+        if(pid > 0){
+            if(debug) std::cerr << "[DEBUG] Child " << pid << " exited\n";
+            game_rooms.erase(pid);
+        }else if(pid == 0){
+            // No child ready yet, wait a bit
+            usleep(10000); // 10ms
+        }else{
+            // ECHILD: no more children, clear the map and break
+            if(debug) std::cerr << "[DEBUG] waitpid returned " << pid << ", errno=" << errno << " (no more children)\n";
+            break;
+        }
+    }
+    game_rooms.clear();
+    if(debug) std::cerr << "[DEBUG] game_rooms cleared\n";
+    std::cerr.flush();
 
     if(listenfd >= 0){
         close(listenfd);
         listenfd = -1;
     }
+    if(debug) std::cerr << "[DEBUG] listenfd closed\n";
+    std::cerr.flush();
     std::cout << "Server stopped.\n";
+    std::cout.flush();
+    if(debug) std::cerr << "[DEBUG] stop() finished\n";
+    std::cerr.flush();
 }

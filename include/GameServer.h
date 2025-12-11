@@ -2,6 +2,7 @@
 #define GAMESERVER_H
 
 #include <vector>
+#include <set>
 
 #include "GameRoom.h"
 #include "SocketWrap.h"
@@ -28,7 +29,7 @@ private:
     struct sockaddr_in cliaddr, servaddr;
     std::vector<WaitingPlayer> waiting_room;
     std::vector<InGamePlayer> in_game_players; // 追蹤正在遊戲中的玩家
-    static std::map<pid_t, GameRoom> game_rooms;
+    static std::set<pid_t> game_rooms;  // Just track child PIDs, no GameRoom storage
     static volatile sig_atomic_t shutdown_flag;
 
     static void sig_chld(int);
