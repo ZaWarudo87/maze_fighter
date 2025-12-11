@@ -14,6 +14,7 @@ private:
     ItemType type = ItemType::DART; 
     int duration = DART_DURATION;
     int keepTick = 0;
+    vector<Tile*> changedTilesCache;  // 緩存變化的 tiles
 public:
     Blowdart():Item() {};
     Blowdart(Tile* tile) : Item(tile, ItemType::DART) {};
@@ -24,7 +25,8 @@ public:
     bool isActive() const { return active; };
     void beUsed(Character& user, int tick, vector<Tile*> affected = {}) override;
     // Override Item::update to return vector<Item*>
-    vector<Item*> update(int currentTick) override ;
+    vector<Item*> update(int currentTick) override;
+    vector<Tile*> getaffectedTiles() const override;  // 返回變化的 tiles
     string getSymbol() const override { 
         if (!active) return "D";
         switch (facing)

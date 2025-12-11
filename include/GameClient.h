@@ -44,12 +44,18 @@ private:
     void drawFooter();
     void renderGameState(const std::string& state_data);
     void renderMapData(const std::string& map_data, int width, int height);
-    void renderCharacters(const std::vector<std::tuple<int, int, int, bool, bool>>& char_states);
+    void renderCharacters(const std::vector<std::tuple<int, int, int, bool, bool, int>>& char_states);
     void renderDirtyTiles(const std::vector<std::tuple<int, int, char>>& dirty_tiles);
     void clearCharacterAt(int x, int y);  // 清除某位置的角色顯示
-    
-    // 追蹤角色上一幀位置 (id, x, y, alive, stunned)
-    std::vector<std::tuple<int, int, int, bool, bool>> prevCharStates;
+    void renderset();
+
+    // 追蹤角色上一幀位置 (id, x, y, alive, stunned, gemCount)
+    std::vector<std::tuple<int, int, int, bool, bool, int>> prevCharStates;
+    // 儲存玩家名稱（按 ID 排序）
+    std::vector<std::string> playerNames;
+    // 本地玩家的 inventory（item 類型: 0=unknown, 1=bomb, 2=dart）
+    std::vector<int> localInventory;
+    int localSelectedIndex;
     int mapWidth, mapHeight;
     
     // 解析方法
@@ -59,7 +65,7 @@ private:
 
 public:
     GameClient(std::string s = "127.0.0.1", int p = PORT, std::string n = "nickname", bool d = 0, bool sd = 0):
-        server_ip(s), tcp_port(p), nickname(n), localPlayerID(-1), currentTick(0), gameRunning(false), game_initialized(false), mapWidth(0), mapHeight(0) {
+        server_ip(s), tcp_port(p), nickname(n), localPlayerID(-1), currentTick(0), gameRunning(false), game_initialized(false), localSelectedIndex(0), mapWidth(0), mapHeight(0) {
             SocketWrap::shutdown_flag = &shutdown_flag;
             debug = d;
             so_debug = sd;

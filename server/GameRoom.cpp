@@ -109,18 +109,8 @@ void GameRoom::tick(){
 }
 
 void GameRoom::updateGameState(){
-    // 記錄角色更新前的位置
-    auto& allChars = characterManager.getAll();
-    for(auto* c : allChars){
-        if(c && c->getLives() > 0){
-            // 這個位置稍後會檢查是否移動
-        }
-    }
-    
-    // 更新所有角色（檢查火焰傷害等）
-    characterManager.updateAll(game_map, currentTick);
-    
-    // 更新所有道具（火焰擴散等）- 會返回需要更新的 tiles
+    // 先更新所有道具（火焰擴散、飛鏢移動等）
+    // 這樣角色更新時才能檢測到飛鏢的新位置
     std::vector<Tile*> updatedTiles = itemManager.updateAll(game_map, currentTick);
     
     // 將 ItemManager 返回的 dirty tiles 加入列表
@@ -129,6 +119,33 @@ void GameRoom::updateGameState(){
             markDirtyTile(tile->getX(), tile->getY());
         }
     }
+    // ==========================================================
+    // [新增] 被動碰撞檢測：檢查是否有道具（如飛鏢）剛好飛到了角色身上
+    // ==========================================================
+    auto& allChars = characterManager.getAll(); // 假設你有這個接口獲取所有角色
+    for (auto* character : allChars) {
+        // 跳過已死亡角色
+        if (character->getLives() <= 0) continue;
+
+        Tile* tile = game_map.getTile(character->getX(), character->getY());
+        if (!tile) continue;
+
+        Item* item = tile->getGroundItem();
+        if (item && item->isActive()) {
+            // 檢查是否被飛鏢擊中
+            if (item->getType() == ItemType::DART) {
+                // 觸發暈眩
+                character->setStunned(true);
+                // 飛鏢停止飛行 (或銷毀，視遊戲設計而定)
+                item->setActive(false);
+                
+                // 標記需要重繪，確保客戶端看到飛鏢消失/擊中效果
+                markDirtyTile(character->getX(), character->getY());
+            }
+        }
+    }
+    // 再更新所有角色（檢查火焰傷害、飛鏢碰撞等）
+    characterManager.updateAll(game_map, currentTick);
 }
 
 void GameRoom::markDirtyTile(int x, int y){
@@ -181,7 +198,7 @@ void GameRoom::processPlayerAction(int tcp_fd, char action){
         case 'd': case 'D':
             handlePlayerMove(char_id, action);
             break;
-        case '1': case '2': case '3':
+        case '1': case '2': case '3': case '4': case '5':
             handlePlayerItemSelect(char_id, action - '1');
             break;
         case 'f': case 'F':
@@ -209,9 +226,23 @@ void GameRoom::handlePlayerMove(int character_id, char key){
         // 標記新位置需要重繪
         markDirtyTile(player->getX(), player->getY());
         
-        // 檢查是否有道具可以拾取
-        if(newLoc->getStat() == TileStat::Item && player->getInventoryCount() < MAX_INVENTORY){
-            player->pickItem(newLoc->takeGroundItem());
+        // 檢查是否有道具
+        Item* groundItem = newLoc->getGroundItem();
+        if(groundItem){
+            // 如果是飛行中的 dart，角色應該被暈眩
+            if(groundItem->getType() == ItemType::DART && groundItem->isActive()){
+                groundItem->setActive(false);  // 停止飛行
+                player->setStunned(true);
+                // dart 停在原地可供拾取
+            }
+            // 如果是火焰，角色死亡
+            else if(groundItem->getType() == ItemType::FIRE){
+                // Character::update 會處理死亡
+            }
+            // 否則嘗試拾取
+            else if(newLoc->getStat() == TileStat::Item && player->getInventoryCount() < MAX_INVENTORY){
+                player->pickItem(newLoc->takeGroundItem());
+            }
         }
     } else {
         // 移動被阻擋，恢復位置
@@ -391,7 +422,7 @@ std::string GameRoom::serializeIncrementalState(){
             switch(item->getType()){
                 case ItemType::GEM: tile_char = 'g'; break;
                 case ItemType::BOMB: tile_char = 'b'; break;
-                case ItemType::DART: tile_char = 'd'; break;
+                case ItemType::DART: tile_char = item->isActive() ? 'D' : 'd'; break;  // 'D' = active dart
                 case ItemType::FIRE: tile_char = 'f'; break;
                 default: tile_char = 'o'; break;
             }
@@ -400,11 +431,26 @@ std::string GameRoom::serializeIncrementalState(){
     }
     
     // 角色狀態（包含所有角色）
+    // 格式：id,x,y,lives,stunned,gemCount,selectedIdx,invCount,inv1Type,inv2Type,...
     auto& allChars = characterManager.getAll();
     ss << allChars.size() << "|";
     for(auto* c : allChars){
         ss << c->getId() << "," << c->getX() << "," << c->getY() 
-           << "," << c->getLives() << "," << (c->isStunned() ? 1 : 0) << "|";
+           << "," << c->getLives() << "," << (c->isStunned() ? 1 : 0)
+           << "," << c->getGemCount()
+           << "," << c->getSelectedItemIndex() << "," << c->getInventoryCount();
+        // 加入 inventory 中每個 item 的類型
+        const auto& inv = c->getInventory();
+        for(const auto* item : inv){
+            int itemType = 0;
+            switch(item->getType()){
+                case ItemType::BOMB: itemType = 1; break;
+                case ItemType::DART: itemType = 2; break;
+                default: itemType = 0; break;
+            }
+            ss << "," << itemType;
+        }
+        ss << "|";
     }
     
     ss << "\n";

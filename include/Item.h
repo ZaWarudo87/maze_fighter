@@ -45,6 +45,7 @@ public:
     void setPosition(int nx, int ny) { x = nx; y = ny; }
     void setowner(int id) { ownerID = id; }
     void setfacing(char dir) { facing = dir; }
+    void setActive(bool val) { active = val; }
     void beDumpped(int x_c, int y_c);
 
     virtual void beUsed(Character& user, int tick, vector<Tile*> affected);

@@ -47,7 +47,7 @@ void CharacterManager::clearAll() {
 }
 
 // 更新
-void CharacterManager::updateAll(Map game_map, int tick) {
+void CharacterManager::updateAll(Map& game_map, int tick) {
     for (auto* c : *characters) {
         Tile* tile = game_map.getTile(c->getX(), c->getY());
         c->update(tile, tick);

@@ -312,6 +312,11 @@ void GameClient::connect_udp(){
                         case 'd': case 'D': cmd = "d\n"; break;
                         case 'f': case 'F': cmd = "f\n"; break;
                         case ' ': cmd = " \n"; break;
+                        case '1': cmd = "1\n"; break;
+                        case '2': cmd = "2\n"; break;
+                        case '3': cmd = "3\n"; break;
+                        case '4': cmd = "4\n"; break;
+                        case '5': cmd = "5\n"; break;
                         case 'q': case 'Q':
                             send_udp(udpfd, "0\n", udp_servaddr);
                             send_tcp(sockfd, "2\n");
@@ -467,6 +472,10 @@ void GameClient::parseInitState(const std::string& data){
         
         int player_count = std::stoi(token);
         
+        // 清空並預留名稱空間
+        playerNames.clear();
+        playerNames.resize(player_count, "");
+        
         // Parse player info
         for(int i = 0; i < player_count; i++){
             std::getline(ss, token, '|');
@@ -487,6 +496,11 @@ void GameClient::parseInitState(const std::string& data){
             
             int id = std::stoi(token.substr(0, pos1));
             std::string name = token.substr(pos3 + 1);
+            
+            // 儲存玩家名稱（按 ID 索引）
+            if(id >= 0 && id < (int)playerNames.size()) {
+                playerNames[id] = name;
+            }
             
             // Check if this is the local player
             if(name == nickname){
@@ -559,7 +573,7 @@ void GameClient::parseGameState(const std::string& data){
         int char_count = std::stoi(token);
         
         // 儲存角色位置用於渲染
-        std::vector<std::tuple<int, int, int, bool, bool>> char_states; // id, x, y, alive, stunned
+        std::vector<std::tuple<int, int, int, bool, bool, int>> char_states; // id, x, y, alive, stunned, gemCount
         
         // Parse character states
         for(int i = 0; i < char_count; i++){
@@ -593,12 +607,41 @@ void GameClient::parseGameState(const std::string& data){
             std::getline(char_ss, part, ',');
             bool stunned = (!part.empty() && std::stoi(part) != 0);
             
-            char_states.push_back({id, x, y, lives > 0, stunned});
+            // 解析 gemCount
+            std::getline(char_ss, part, ',');
+            int gemCount = part.empty() ? 0 : std::stoi(part);
+            
+            // 解析 selectedIndex 和 inventory
+            std::getline(char_ss, part, ',');
+            int selectedIdx = part.empty() ? 0 : std::stoi(part);
+            
+            std::getline(char_ss, part, ',');
+            int invCount = part.empty() ? 0 : std::stoi(part);
+            
+            std::vector<int> inv;
+            for(int j = 0; j < invCount; j++){
+                std::getline(char_ss, part, ',');
+                if(!part.empty()){
+                    inv.push_back(std::stoi(part));
+                }
+            }
+            
+            // 如果是本地玩家，更新 inventory
+            if(id == localPlayerID){
+                localInventory = inv;
+                localSelectedIndex = selectedIdx;
+            }
+            
+            char_states.push_back({id, x, y, lives > 0, stunned, gemCount});
         }
     
         // 渲染遊戲畫面
         renderMapData(map_data, map_width, map_height);
         renderCharacters(char_states);
+        
+        // 渲染 HUD 和 Footer（含 inventory）
+        renderer.drawHUDFromPacket(char_states, playerNames, mapWidth, currentTick);
+        renderer.drawFooterSimple(mapWidth, mapHeight, localInventory, localSelectedIndex);
         
         // 保存角色狀態供下次比較
         prevCharStates = char_states;
@@ -656,7 +699,7 @@ void GameClient::parseDeltaState(const std::string& data){
         int char_count = std::stoi(token);
         
         // Parse character states
-        std::vector<std::tuple<int, int, int, bool, bool>> char_states;
+        std::vector<std::tuple<int, int, int, bool, bool, int>> char_states; // id, x, y, alive, stunned, gemCount
         for(int i = 0; i < char_count; i++){
             std::getline(ss, token, '|');
             if(token.empty()) continue;
@@ -688,7 +731,32 @@ void GameClient::parseDeltaState(const std::string& data){
             std::getline(char_ss, part, ',');
             bool stunned = (!part.empty() && std::stoi(part) != 0);
             
-            char_states.push_back({id, x, y, lives > 0, stunned});
+            // 解析 gemCount
+            std::getline(char_ss, part, ',');
+            int gemCount = part.empty() ? 0 : std::stoi(part);
+            
+            // 解析 selectedIndex 和 inventory
+            std::getline(char_ss, part, ',');
+            int selectedIdx = part.empty() ? 0 : std::stoi(part);
+            
+            std::getline(char_ss, part, ',');
+            int invCount = part.empty() ? 0 : std::stoi(part);
+            
+            std::vector<int> inv;
+            for(int j = 0; j < invCount; j++){
+                std::getline(char_ss, part, ',');
+                if(!part.empty()){
+                    inv.push_back(std::stoi(part));
+                }
+            }
+            
+            // 如果是本地玩家，更新 inventory
+            if(id == localPlayerID){
+                localInventory = inv;
+                localSelectedIndex = selectedIdx;
+            }
+            
+            char_states.push_back({id, x, y, lives > 0, stunned, gemCount});
         }
         
         // 清除上一幀角色的舊位置
@@ -704,8 +772,9 @@ void GameClient::parseDeltaState(const std::string& data){
         // 渲染角色
         renderCharacters(char_states);
         
-        // 更新 HUD
-        renderer.drawHUD(characterManager, game_map, currentTick);
+        // 更新 HUD 和 Footer（含 inventory）
+        renderer.drawHUDFromPacket(char_states, playerNames, mapWidth, currentTick);
+        renderer.drawFooterSimple(mapWidth, mapHeight, localInventory, localSelectedIndex);
         
         // 保存角色狀態供下次比較
         prevCharStates = char_states;
@@ -757,8 +826,11 @@ void GameClient::renderMapData(const std::string& map_data, int width, int heigh
                 case 'b':  // 炸彈
                     std::cout << "\033[31m💣\033[0m";  // 紅色
                     break;
-                case 'd':  // 飛鏢
+                case 'd':  // 飛鏢（地上）
                     std::cout << "\033[33m🎯\033[0m";  // 黃色
+                    break;
+                case 'D':  // 飛鏢（飛行中）
+                    std::cout << "\033[31m>>\033[0m";  // 紅色 >>
                     break;
                 case 'f':  // 火焰
                     std::cout << "\033[41m" << std::string(TILE_WIDTH, ' ') << "\033[0m";  // 紅底
@@ -776,8 +848,8 @@ void GameClient::renderMapData(const std::string& map_data, int width, int heigh
     std::cout << std::flush;
 }
 
-void GameClient::renderCharacters(const std::vector<std::tuple<int, int, int, bool, bool>>& char_states){
-    // char_states: id, x, y, alive, stunned
+void GameClient::renderCharacters(const std::vector<std::tuple<int, int, int, bool, bool, int>>& char_states){
+    // char_states: id, x, y, alive, stunned, gemCount
     const int MAP_TOP = 5;
     const int TILE_WIDTH = 2;
     
@@ -841,8 +913,11 @@ void GameClient::renderDirtyTiles(const std::vector<std::tuple<int, int, char>>&
             case 'b':  // 炸彈
                 std::cout << "\033[31m💣\033[0m";
                 break;
-            case 'd':  // 飛鏢
+            case 'd':  // 飛鏢（地上）
                 std::cout << "\033[33m🎯\033[0m";
+                break;
+            case 'D':  // 飛鏢（飛行中）
+                std::cout << "\033[31m>>\033[0m";  // 紅色 >>
                 break;
             case 'f':  // 火焰
                 std::cout << "\033[41m" << std::string(TILE_WIDTH, ' ') << "\033[0m";
