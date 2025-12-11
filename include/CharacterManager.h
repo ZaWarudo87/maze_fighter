@@ -20,7 +20,7 @@ public:
     void removeCharacter(Character* c);
     void clearAll();
 
-    void updateAll(Map game_map, int tick);
+    void updateAll(Map& game_map, int tick);  // 使用引用傳遞
     void renderAll() const;
     bool moveCharacter(char dir);
 

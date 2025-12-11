@@ -109,7 +109,7 @@ public:
             string entry = "";
             if (i < (int)chars.size()) {
                 // format: (id) Name：N Gem
-                entry = "(" + to_string(chars[i]->getId()) + ") " + chars[i]->getName() + "：" + to_string(chars[i]->getGemCount()) + " Gem, Live: " + to_string(chars[i]->getLives());
+                entry = "(" + to_string(chars[i]->getId()) + ") " + chars[i]->getName() + "：" + to_string(chars[i]->getGemCount()) + " Gem, Live: " + to_string(chars[i]->getLives()) + ", Dizzy: " + (chars[i]->isStunned() ? "Yes" : "No");
             }
             cout << entry;
             cout << "\033[K"; // clear remainder of the line
@@ -159,6 +159,96 @@ public:
         int selectedIdx = localPlayer->getSelectedItemIndex();
         for (int i = 1; i <= 5; ++i) {
             if (i == selectedIdx + 1) {
+                cout << "^ ";
+            } else {
+                cout << to_string(i) << " ";
+            }
+        }
+        cout << "\033[K" << flush;
+    }
+
+    // ====== Client 專用方法 ======
+    
+    // Client 版本的 HUD：使用從封包解析的角色資料
+    // char_states: vector of (id, x, y, alive, stunned, gemCount)
+    void drawHUDFromPacket(const std::vector<std::tuple<int, int, int, bool, bool, int>>& char_states, 
+                           const std::vector<std::string>& names,
+                           int mapWidth, int tick) const {
+        // 角色顏色（按 ID）
+        const char* colors[] = {"\033[31m", "\033[32m", "\033[33m", "\033[34m"};  // 紅綠黃藍
+        
+        // Print each character on its own line
+        for (int i = 0; i < 4; ++i) {
+            int line = 1 + i; // start at row 1
+            cout << "\033[" << line << ";1H";
+            string entry = "";
+            if (i < (int)char_states.size()) {
+                int id = std::get<0>(char_states[i]);
+                bool alive = std::get<3>(char_states[i]);
+                bool stunned = std::get<4>(char_states[i]);
+                int gems = std::get<5>(char_states[i]);
+                string name = (i < (int)names.size()) ? names[i] : "P" + to_string(id);
+                string status = alive ? (stunned ? "Stunned" : "Active") : "Dead";
+                
+                // 使用顏色顯示，加入鑽石數
+                entry = string(colors[id % 4]) + "(" + to_string(id) + ") " + name + " [" + status + "] 💎" + to_string(gems) + "\033[0m";
+            }
+            cout << entry;
+            cout << "\033[K"; // clear remainder of the line
+        }
+
+        // Place Tick to the right of the map
+        int timeRow = 2;
+        int timeCol = mapWidth * TILE_WIDTH + 5;
+        if (timeCol < 20) timeCol = 20;
+        cout << "\033[" << timeRow << ";" << timeCol << "H";
+        cout << "Tick: " << tick;
+        cout << "\033[K";
+
+        cout << flush;
+    }
+
+    // Client 版本的 Footer：顯示控制說明和 inventory
+    // inventory: vector of item types (0=unknown, 1=bomb, 2=dart)
+    void drawFooterSimple(int mapWidth, int mapHeight, 
+                          const std::vector<int>& inventory = {}, 
+                          int selectedIndex = 0) const {
+        int footerRow = MAP_TOP + mapHeight + 1;
+        int footerRow2 = footerRow + 1;
+
+        // Left controls line
+        cout << "\033[" << footerRow << ";1H";
+        cout << "Move: WASD | Use Item: F | Quit: Q | Select: 1-5";
+        cout << "\033[K";
+
+        // Print bag info to the right of the map area
+        int bagCol = mapWidth * TILE_WIDTH + 5;
+        if (bagCol < 30) bagCol = 30;
+        cout << "\033[" << footerRow << ";" << bagCol << "H";
+        cout << "My bag ";
+        
+        // Display inventory items (up to 5 slots)
+        for (int i = 0; i < 5; ++i) {
+            cout << "|";
+            if (i < (int)inventory.size()) {
+                // 根據 item 類型顯示符號
+                switch(inventory[i]){
+                    case 1: cout << "\033[31mB\033[0m"; break;  // Bomb - 紅色
+                    case 2: cout << "\033[33mD\033[0m"; break;  // Dart - 黃色
+                    default: cout << "?"; break;
+                }
+            } else {
+                cout << " ";
+            }
+        }
+        cout << "|";
+        cout << "\033[K";
+
+        // Selection help line below
+        cout << "\033[" << footerRow2 << ";" << bagCol << "H";
+        cout << "select  ";
+        for (int i = 1; i <= 5; ++i) {
+            if (i == selectedIndex + 1) {
                 cout << "^ ";
             } else {
                 cout << to_string(i) << " ";

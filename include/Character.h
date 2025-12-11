@@ -75,15 +75,21 @@ public:
             if (item && item->getType() == ItemType::FIRE) {
                 lives = 0;
             } else if (item && item->getType() == ItemType::DART && item->isActive()) {
-                stunned = true;
+                item->setActive(false);
+                // 被飛行中的飛鏢擊中，進入曈眩狀態
+                if (!stunned) {
+                    stunned = true;
+                    respawnTick = 0;
+                }
             }
         } 
+        // 曈眩計數器
         if (stunned) {
-            respawnTick ++;
-        }
-        if (respawnTick >= RESPAWN_SECONDS) {
-            stunned = false;
-            respawnTick = -1;
+            respawnTick++;
+            if (respawnTick >= RESPAWN_SECONDS) {
+                stunned = false;
+                respawnTick = -1;
+            }
         }
     }
     virtual void render() const = 0;
