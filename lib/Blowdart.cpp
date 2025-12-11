@@ -66,14 +66,19 @@ void Blowdart::beUsed(Character& user, int tick, vector<Tile*> affected) {
 vector<Item*> Blowdart::update(int currentTick) {
     if (!active) return {};
     
-    // 檢查飛行是否結束（時間或距離限制）
-    if (currentTick - activeTick >= duration * range) {
-        // 飛行結束，停在原地
+    // 【修改點】移除這段時間檢查，或是給予寬限時間
+    // 原本的邏輯會導致飛鏢剛好到達時立刻失效
+    /* if (currentTick - activeTick >= duration * range) {
         active = false;
-        depleted = false;  // 保留在原地，供下一個人拾取
+        depleted = false; 
         affecttedTiles.clear();
         return {};
     }
+    */
+    
+    // 改為完全依賴 move() 中的 affecttedTiles 耗盡來停止
+    // 這樣飛鏢在到達最後一格時，會等待下一次移動判定才變為 inactive
+    // 給予碰撞檢測足夠的窗口捕捉到 active = true
     
     // 每 duration ticks 移動一次
     if (keepTick >= duration) {

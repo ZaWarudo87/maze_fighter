@@ -32,6 +32,8 @@ void Character::pickItem(Item* item) {
         } else if (item->getType() == ItemType::BOMB && item->isActive()){
             return;
         } else if (item->getType() == ItemType::DART && item->isActive()){
+            this->setStunned(true);
+            item->setActive(false);
             return;
         }
 
