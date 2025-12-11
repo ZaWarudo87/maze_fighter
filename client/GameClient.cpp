@@ -189,6 +189,10 @@ void GameClient::connect_udp(){
                     // Player died: "3 rank remain\n"
                     ss >> my_rank >> remain;
                     std::cout << "\033[2J\033[H"; // Clear screen
+                    for(int y = 0; y < map_height; y++){
+                        int row = MAP_TOP + y;
+                        std::cout << "\033[" << row << ";1H";
+                    }
                     std::cout << "You died! Rank: " << my_rank << "\n";
                     if(remain >= ROOM_PLAYER_NUM){
                         std::cout << "Press 'Q' to return to lobby, or you can just wait until all players are ready.\n";
@@ -209,6 +213,10 @@ void GameClient::connect_udp(){
                     my_rank = 1;
                     ss >> remain;
                     std::cout << "\033[2J\033[H"; // Clear screen
+                    for(int y = 0; y < map_height; y++){
+                        int row = MAP_TOP + y;
+                        std::cout << "\033[" << row << ";1H";
+                    }
                     std::cout << "You won! Rank: " << my_rank << "\n";
                     if(remain >= ROOM_PLAYER_NUM){
                         std::cout << "Press 'A' to play again, 'Q' to return to lobby.\n";
@@ -310,6 +318,11 @@ void GameClient::connect_udp(){
                             // fcntl(STDIN_FILENO, F_SETFL, flags);
                             restore_terminal();
                             close(udpfd);
+                            std::cout << "\033[2J\033[H"; // Clear screen
+                            for(int y = 0; y < map_height; y++){
+                                int row = MAP_TOP + y;
+                                std::cout << "\033[" << row << ";1H";
+                            }
                             std::cout << "You quit the game.\nWaiting for another room...\nYou can use Ctrl+C to exit the program.\n";
                             return;
                         default: continue;
@@ -437,8 +450,8 @@ void GameClient::parseInitState(const std::string& data){
         
         if(width_str.empty() || height_str.empty()) return;
         
-        int map_width = std::stoi(width_str);
-        int map_height = std::stoi(height_str);
+        map_width = std::stoi(width_str);
+        map_height = std::stoi(height_str);
         
         // Parse map data (地圖字符串)
         std::getline(ss, token, '|');

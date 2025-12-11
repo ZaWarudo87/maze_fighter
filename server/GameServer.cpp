@@ -34,7 +34,12 @@ void GameServer::sig_chld(int signo){
         }else{
             std::cout << "Child " << pid << " terminated abnormally\n";
         }
-        game_rooms.erase(pid);
+        // for(auto& [room_pid, room] : game_rooms){
+        //     std::cout << "Current game room pid: " << room_pid << "\n";
+        // }
+        // std::cout << "Erasing game room for pid " << pid << "\n";
+        // game_rooms.erase(pid);
+        // std::cout << "erase successful\n";
     }
 }
 
@@ -427,7 +432,7 @@ void GameServer::build_udp(int udp_port, GameRoom& room){
     
     if(debug) std::cerr << "[DEBUG] Waiting for " << ROOM_PLAYER_NUM << " players to register UDP...\n";
     
-    while(registered_count < ROOM_PLAYER_NUM){
+    while(registered_count < ROOM_PLAYER_NUM && !shutdown_flag){
         gettimeofday(&now_time, 0);
         if(now_time.tv_sec - reg_start_time.tv_sec >= 30){
             std::cerr << "UDP registration timeout. Only " << registered_count << " players registered.\n";
@@ -493,7 +498,7 @@ void GameServer::build_udp(int udp_port, GameRoom& room){
     
     if(debug) std::cerr << "[DEBUG] All " << registered_count << " players registered!\n";
 
-    while(game_running){
+    while(game_running && !shutdown_flag){
         // 檢查是否還有玩家
         if(room.player_fds.empty()){
             if(debug) std::cerr << "[DEBUG] No players left, exiting game room\n";
@@ -744,14 +749,14 @@ void GameServer::stop(){
     }
 
     // Wait for children to exit
-    while(!game_rooms.empty()){
-        pid_t pid = waitpid(-1, nullptr, 0);
-        if(pid > 0){
-            game_rooms.erase(pid);
-        }else{
-            break;
-        }
-    }
+    // while(!game_rooms.empty()){
+    //     pid_t pid = waitpid(-1, nullptr, 0);
+    //     if(pid > 0){
+    //         game_rooms.erase(pid);
+    //     }else{
+    //         break;
+    //     }
+    // }
 
     if(listenfd >= 0){
         close(listenfd);

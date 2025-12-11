@@ -7,6 +7,7 @@
 #include <random>
 #include <algorithm>
 #include <queue>
+#include <unordered_set>
 using namespace std;   
 
 const int WIDTH = 23;

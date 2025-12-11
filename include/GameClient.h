@@ -16,7 +16,7 @@
 
 class GameClient : public SocketWrap{
 private:
-    int sockfd, tcp_port, udp_port;
+    int sockfd, tcp_port, udp_port, map_width, map_height;
     struct sockaddr_in tcp_servaddr, udp_servaddr;
     std::string nickname, server_ip;
     static struct termios oldt;
