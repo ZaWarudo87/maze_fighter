@@ -1,7 +1,7 @@
 = Maze Fighter Project Report
 
 = Introduction
-Maze Fighter is a network-based multiplayer game project developed as part of the course requirements. The project aims to provide a real-time, interactive maze game experience where players can compete and cooperate in a dynamic environment. The team was divided into socket programming and gaming logic + rendering parts. 洪翠憶 mainly developed socket part and 龔文惠 majorly worked on gaming logic and rendering. The development and execution environment is primarily Linux Ubuntu 22.04 LTS (or you can just run our Docker), and the project requires POSIX-compliant system calls and C++11 support.
+Maze Fighter is a network-based multiplayer game project developed as part of the course requirements. The project aims to provide a real-time, interactive maze game experience where players can compete and cooperate in a dynamic environment. The team was divided into socket programming and gaming logic + rendering parts. 洪翠憶 mainly developed socket part and 龔文卉 majorly worked on gaming logic and rendering. The development and execution environment is primarily Linux Ubuntu 22.04 LTS (or you can just run our Docker), and the project requires POSIX-compliant system calls and C++11 support.
 
 = Research Methods and Design
 The project is architected with a clear separation between the Server and Client programs. The Server is responsible for managing game rooms, player connections, and synchronizing game state. It handles TCP connections for reliable communication and uses UDP for real-time updates if needed. The Client manages user input, rendering, and communicates with the server to receive game state updates and send player actions. The interaction protocol is based on custom-encoded messages, typically using JSON-like or binary formats for efficiency. Exception handling is implemented to manage network disconnections, invalid data, and unexpected client/server terminations, ensuring the system remains stable and user-friendly.
@@ -45,6 +45,7 @@ The project is architected with a clear separation between the Server and Client
 - Bot.cpp/h:
   - Implements simple AI for bot players (moves randomly or by simple rules)
   - Bots fill empty slots if fewer than 4 human players join
+  - We haven't implemented this due to time constraints
 
 === Core Game Logic (lib/)
 
@@ -54,7 +55,7 @@ The project is architected with a clear separation between the Server and Client
   - Handles game start/end, player addition, and bot logic
 
 - CharacterManager.cpp/h:
-  - Manages all characters (players and bots):
+  - Manages all characters (players):
     - Adds/removes characters, initializes positions, updates all characters each tick
     - Handles movement, status (alive, stunned), and rendering
 
@@ -74,7 +75,7 @@ The project is architected with a clear separation between the Server and Client
   - Tracks contained item, supports rendering and state changes
 
 - Character.cpp/h:
-  - Implements player/bot logic: movement, facing, inventory, item usage, status
+  - Implements player logic: movement, facing, inventory, item usage, status
   - Handles picking up and using items, being stunned, dying, and rendering
 
 - InputManager.cpp/h:
